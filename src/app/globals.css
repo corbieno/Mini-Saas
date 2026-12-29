@@ -2,77 +2,198 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+  Mini SaaS theme — black canvas, teal-green outlines.
+  Tweak the variables below. Tailwind colors, radii, and shadows read from them.
+  Keep the inline background in src/app/layout.tsx in sync with --background
+  so the first paint stays black.
+
+  Contrast targets (WCAG AA):
+  - Body and UI text at least 4.5:1
+  - Dark label on --primary at least 4.5:1
+  - Teal outlines at least 3:1 against the black fill (non-text)
+*/
+
 @layer base {
   :root {
-    --font-heading: var(--font-geist-sans);
-    --font-sans: var(--font-geist-sans), "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-heading: var(--font-jakarta), "Plus Jakarta Sans", "Segoe UI", sans-serif;
+    --font-sans: var(--font-jakarta), "Plus Jakarta Sans", "Segoe UI", sans-serif;
 
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
+    --background: #050807;
+    --foreground: #e7f4f0;
 
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
+    --card: #0b100f;
+    --card-foreground: #e7f4f0;
 
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
+    --popover: #0b100f;
+    --popover-foreground: #e7f4f0;
 
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
+    /* Bright teal. #04211c on #2ee6c4 is about 10.7:1. */
+    --primary: #2ee6c4;
+    --primary-foreground: #04211c;
+    --primary-hover: #5eefd4;
 
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
+    --secondary: #12201c;
+    --secondary-foreground: #d5f6ee;
 
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
+    --muted: #121a18;
+    --muted-foreground: #9eb8b1;
 
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
+    --accent: #12352e;
+    --accent-foreground: #b8f5e6;
 
-    --destructive: oklch(0.577 0.245 27.325);
-    --destructive-foreground: oklch(0.985 0 0);
+    --destructive: #ff8d84;
+    --destructive-foreground: #2a0c0a;
 
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
+    --border: #2ee6c4;
+    --input: #2ee6c4;
+    --ring: #2ee6c4;
 
-    --radius: 0.625rem;
+    --sidebar: #070b0a;
+    --sidebar-foreground: #e7f4f0;
+    --sidebar-border: #2ee6c4;
+    --sidebar-accent: #12352e;
+    --sidebar-accent-foreground: #d8fff6;
+
+    --glow-teal: rgb(46 230 196 / 0.14);
+
+    --radius: 1.25rem;
+    --shadow-card: 0 0 28px -18px rgb(46 230 196 / 0.7);
+    --shadow-soft: 0 0 48px -20px rgb(46 230 196 / 0.45), 0 24px 60px -28px rgb(0 0 0 / 0.8);
+
+    /* Role-stable scale: 900 is ink, 50 is a quiet fill, 200 is the box outline. */
+    --slate-50: #101614;
+    --slate-100: #16302a;
+    --slate-200: #2ee6c4;
+    --slate-300: #1aa88e;
+    --slate-400: #8eaea6;
+    --slate-500: #a9c4bd;
+    --slate-600: #c5d9d3;
+    --slate-700: #d7e8e3;
+    --slate-800: #e7f4f0;
+    --slate-900: #f3fbf8;
+    --slate-950: #ffffff;
   }
 
+  /* Same palette if a .dark class is ever applied, so the page cannot flip light. */
   .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-
-    --destructive: oklch(0.704 0.191 22.216);
-    --destructive-foreground: oklch(0.145 0 0);
-
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
+    --background: #050807;
+    --foreground: #e7f4f0;
+    --card: #0b100f;
+    --card-foreground: #e7f4f0;
+    --popover: #0b100f;
+    --popover-foreground: #e7f4f0;
+    --primary: #2ee6c4;
+    --primary-foreground: #04211c;
+    --primary-hover: #5eefd4;
+    --secondary: #12201c;
+    --secondary-foreground: #d5f6ee;
+    --muted: #121a18;
+    --muted-foreground: #9eb8b1;
+    --accent: #12352e;
+    --accent-foreground: #b8f5e6;
+    --destructive: #ff8d84;
+    --destructive-foreground: #2a0c0a;
+    --border: #2ee6c4;
+    --input: #2ee6c4;
+    --ring: #2ee6c4;
+    --sidebar: #070b0a;
+    --sidebar-foreground: #e7f4f0;
+    --sidebar-border: #2ee6c4;
+    --sidebar-accent: #12352e;
+    --sidebar-accent-foreground: #d8fff6;
+    --glow-teal: rgb(46 230 196 / 0.14);
+    --shadow-card: 0 0 28px -18px rgb(46 230 196 / 0.7);
+    --shadow-soft: 0 0 48px -20px rgb(46 230 196 / 0.45), 0 24px 60px -28px rgb(0 0 0 / 0.8);
+    --slate-50: #101614;
+    --slate-100: #16302a;
+    --slate-200: #2ee6c4;
+    --slate-300: #1aa88e;
+    --slate-400: #8eaea6;
+    --slate-500: #a9c4bd;
+    --slate-600: #c5d9d3;
+    --slate-700: #d7e8e3;
+    --slate-800: #e7f4f0;
+    --slate-900: #f3fbf8;
+    --slate-950: #ffffff;
   }
 
   * {
     @apply border-border;
   }
 
+  html {
+    color-scheme: dark;
+    background-color: #050807;
+  }
+
   body {
     @apply bg-background text-foreground antialiased font-sans;
+    letter-spacing: -0.011em;
+    background-image: radial-gradient(920px 440px at 100% -12%, var(--glow-teal), transparent 62%);
+    background-attachment: fixed;
   }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    letter-spacing: -0.03em;
+  }
+}
+
+/*
+  A few screens still use light Tailwind colors directly, including UI that
+  lands with the collaboration and listing-image branches. These overrides
+  keep those surfaces on the black palette without changing their behavior.
+*/
+.bg-white,
+.bg-white\/90 {
+  background-color: var(--card);
+}
+
+.via-white {
+  --tw-gradient-stops: var(--tw-gradient-from), var(--card), var(--tw-gradient-to, rgb(11 16 15 / 0));
+}
+
+.to-white {
+  --tw-gradient-to: var(--background);
+}
+
+.from-emerald-50 {
+  --tw-gradient-from: #10241e;
+}
+
+.to-emerald-50 {
+  --tw-gradient-to: #10241e;
+}
+
+.bg-amber-50 {
+  background-color: #1c1810;
+}
+
+.border-amber-200 {
+  border-color: #e0b15a;
+}
+
+.text-amber-950 {
+  color: #f6d7a8;
+}
+
+.bg-red-50 {
+  background-color: #241414;
+}
+
+.border-red-200 {
+  border-color: #ff8d84;
+}
+
+.text-red-600,
+.text-red-700 {
+  color: #ff8d84;
+}
+
+.text-emerald-600,
+.text-emerald-700 {
+  color: #7ddec0;
 }
