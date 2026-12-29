@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { listApps } from "@/lib/data/apps";
 import { displayCoverUrl } from "@/lib/sample-listings";
+import { collaboratorNamesByApp } from "@/lib/data/collaborations";
 import { MarketplaceAppCard } from "@/components/marketplace/app-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatAppPrice } from "@/lib/format";
+import { formatAppPrice, formatCollaboratorNames } from "@/lib/format";
 import { LISTING_PLATFORMS } from "@/lib/listing-platform";
 import { APP_CATEGORIES, isMarketplaceProvider } from "@/lib/types";
 
@@ -47,6 +48,7 @@ export default async function MarketplaceAppsPage({
   const selfHosted = params.self_hosted === "1" || params.self_hosted === "true";
   const query = params.q?.trim() ?? "";
   const apps = await listApps({ query, category, builtWith, openSource, selfHosted });
+  const collaborators = await collaboratorNamesByApp(apps.map((app) => app.id));
   const shared = { q: query, category, builtWith, openSource, selfHosted };
 
   return (
@@ -151,6 +153,8 @@ export default async function MarketplaceAppsPage({
               noAi={app.no_ai}
               sourceKind={app.source_kind}
               hostingModel={app.hosting_model}
+              collaborationWith={formatCollaboratorNames(collaborators.get(app.id) ?? [])}
+              sample={app.id.startsWith("sample-") || app.slug.startsWith("sample-")}
             />
           ))}
         </section>

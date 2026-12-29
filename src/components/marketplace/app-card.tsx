@@ -27,6 +27,8 @@ export interface MarketplaceAppCardProps {
   noAi?: boolean;
   sourceKind?: SourceKind | null;
   hostingModel?: HostingModel | null;
+  collaborationWith?: string;
+  sample?: boolean;
 }
 
 export function MarketplaceAppCard({
@@ -43,6 +45,8 @@ export function MarketplaceAppCard({
   noAi = false,
   sourceKind = null,
   hostingModel = null,
+  collaborationWith,
+  sample = false,
 }: MarketplaceAppCardProps) {
   const showFrame = showImage || Boolean(imageUrl);
   const extraTags = visibleListingTags(tags, builtWith);
@@ -62,7 +66,10 @@ export function MarketplaceAppCard({
       ) : null}
       <CardHeader>
         <div className="flex items-center justify-between">
-          <Badge variant="outline">{category}</Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="outline">{category}</Badge>
+            {sample ? <Badge variant="secondary">Example</Badge> : null}
+          </div>
           <span className="max-w-[55%] text-xs text-slate-500">
             <CreatorMark name={creator} />
           </span>
@@ -73,6 +80,9 @@ export function MarketplaceAppCard({
           <p className="text-xs text-muted-foreground">
             {[builtWithLabel, sourceLabel, hostingLabel].filter(Boolean).join(" · ")}
           </p>
+        ) : null}
+        {collaborationWith ? (
+          <p className="text-xs font-medium text-slate-700">Built in collaboration with {collaborationWith}</p>
         ) : null}
       </CardHeader>
       <CardContent className="mt-auto space-y-4">
@@ -87,11 +97,11 @@ export function MarketplaceAppCard({
         ) : null}
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-xs uppercase tracking-wide text-slate-500">Starting at</p>
+            <p className="text-xs uppercase tracking-wide text-slate-500">{sample ? "Example price" : "Starting at"}</p>
             <p className="text-lg font-semibold text-slate-900">{price}</p>
           </div>
           <Button asChild>
-            <Link href={href}>View</Link>
+            <Link href={href}>{sample ? "View example" : "View"}</Link>
           </Button>
         </div>
       </CardContent>

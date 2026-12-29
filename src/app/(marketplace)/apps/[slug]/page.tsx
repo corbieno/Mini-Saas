@@ -5,9 +5,11 @@ import { Badge } from "@/components/ui/badge";
 import { CreatorMark } from "@/components/marketplace/creator-mark";
 import { ListingAdSlot } from "@/components/marketplace/ad-slot";
 import { ListingPurchasePanel } from "@/components/marketplace/listing-purchase-panel";
+import { CollaborationCredit } from "@/components/marketplace/collaboration-credit";
 import { getAppBySlug, listApps } from "@/lib/data/apps";
+import { collaboratorNamesByApp } from "@/lib/data/collaborations";
 import { displayCoverUrl } from "@/lib/sample-listings";
-import { formatAppPrice } from "@/lib/format";
+import { formatAppPrice, formatCollaboratorNames } from "@/lib/format";
 import {
   hostingModelLabel,
   isSafeHttpUrl,
@@ -39,6 +41,7 @@ export default async function MarketplaceAppDetailPage({
   const sourceLabel = sourceKindLabel(app.source_kind);
   const hostingLabel = hostingModelLabel(app.hosting_model);
   const repoUrl = app.repository_url && isSafeHttpUrl(app.repository_url) ? app.repository_url : null;
+  const collaborators = await collaboratorNamesByApp([app.id, ...related.map((item) => item.id)]);
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 pb-16 pt-8">
@@ -49,6 +52,7 @@ export default async function MarketplaceAppDetailPage({
         <p className="text-sm text-muted-foreground">
           <CreatorMark name={app.creator_name} />
         </p>
+        <CollaborationCredit names={collaborators.get(app.id) ?? []} />
       </div>
 
       <ListingPurchasePanel listing={app} />
@@ -128,6 +132,7 @@ export default async function MarketplaceAppDetailPage({
                 noAi={item.no_ai}
                 sourceKind={item.source_kind}
                 hostingModel={item.hosting_model}
+                collaborationWith={formatCollaboratorNames(collaborators.get(item.id) ?? [])}
               />
             ))}
           </div>
