@@ -4,6 +4,7 @@ import { ValueProps } from "@/components/sections/value-props";
 import { HowItWorks } from "@/components/sections/how-it-works";
 import { CtaPanel } from "@/components/sections/cta-panel";
 import { MarketplaceAppCard } from "@/components/marketplace/app-card";
+import { displayCoverUrl } from "@/lib/sample-listings";
 
 const featuredApps = [
   {
@@ -13,49 +14,56 @@ const featuredApps = [
     creator: "Nightshift Agents",
     price: "$39/mo",
     href: "/apps/grok-desk-runner",
-    tags: ["Grok", "Desktop", "Agents"],
+    slug: "grok-desk-runner",
+    tags: ["Desktop", "Agents"],
+    builtWith: ["Grok"],
   },
   {
-    title: "Claude Research Desk",
-    description: "Long-context literature review — drop PDFs, get cited briefs you can hand to a client.",
-    category: "Operations",
-    creator: "Hearth Context",
-    price: "$39/mo",
-    href: "/apps/claude-research-desk",
-    tags: ["Claude", "Research", "PDF"],
-  },
-  {
-    title: "Assistants Switchboard",
-    description: "Route customer intents to the right OpenAI Assistant with shared memory across threads.",
+    title: "Local Llama Desk",
+    description: "Self-hosted inbox helper that runs Llama through Ollama on the buyer's machine.",
     category: "Inbox",
-    creator: "Prompt Foundry",
-    price: "$32/mo",
-    href: "/apps/assistants-switchboard",
-    tags: ["OpenAI", "Assistants", "Support"],
+    creator: "Open Bench",
+    price: "$19/mo",
+    href: "/apps/local-llama-desk",
+    slug: "local-llama-desk",
+    tags: ["Inbox", "Local"],
+    builtWith: ["Llama", "Ollama"],
+    sourceKind: "open_weight" as const,
+    hostingModel: "self_hosted" as const,
+  },
+  {
+    title: "Flowise Ops Pack",
+    description: "Open source n8n and Flowise recipes for ops teams that want to host the workflows themselves.",
+    category: "Operations",
+    creator: "Open Bench",
+    price: "$15/mo",
+    href: "/apps/flowise-ops-pack",
+    slug: "flowise-ops-pack",
+    tags: ["Runbooks"],
+    builtWith: ["Flowise", "n8n"],
+    sourceKind: "open_source" as const,
+    hostingModel: "both" as const,
   },
 ];
 
 const categories = [
   {
-    name: "Grok",
-    description: "Desktop agents and live-web automations built on Grok.",
-    icon: "⚡",
-    highlight: "xAI",
-    href: "/apps?category=Grok",
+    name: "Any platform",
+    description: "List tools built with hosted APIs, open-weight models, or your own stack.",
+    icon: "◇",
+    href: "/apps",
   },
   {
-    name: "Claude",
-    description: "Research, writing, and code assistants with long-context Claude.",
-    icon: "🪶",
-    highlight: "Anthropic",
-    href: "/apps?category=Claude",
+    name: "Open source / open-weight",
+    description: "Public repositories and licenses. Open-weight models are labeled separately from open source.",
+    icon: "⌘",
+    href: "/apps?open_source=1",
   },
   {
-    name: "OpenAI",
-    description: "GPTs, Assistants, and API workflows for everyday teams.",
-    icon: "◎",
-    highlight: "GPT & Assistants",
-    href: "/apps?category=OpenAI",
+    name: "Self-hosted",
+    description: "Products the buyer can run themselves, with or without a hosted plan.",
+    icon: "▣",
+    href: "/apps?self_hosted=1",
   },
   {
     name: "Email + Inbox",
@@ -104,20 +112,20 @@ export default function MarketingPage() {
   return (
     <main className="space-y-16 pb-16">
       <LandingHero
-        tagline="Mini SaaS • Grok, Claude, and OpenAI micro-SaaS"
+        tagline="Mini SaaS • any platform welcome"
         title="The marketplace for shippable Mini SaaS products"
-        description="Launch automations, prompt tools, and agentic workflows on Grok, Claude, and OpenAI that everyday teams can buy in minutes."
+        description="Launch automations, prompt tools, and agentic workflows from any stack — hosted APIs, open-weight models, self-hosted apps, or no AI at all."
         primaryCta={{ label: "Browse Mini SaaS", href: "/apps" }}
         secondaryCta={{ label: "List on Mini SaaS", href: "/dashboard" }}
         stats={[
           { label: "Apps live", value: "120+" },
           { label: "Avg. creator payout", value: "$2.6k/mo" },
-          { label: "Ecosystems", value: "Grok · Claude · OpenAI" },
+          { label: "Platforms", value: "Any stack" },
         ]}
       />
 
       <CategoryGrid
-        title="Discover Grok, Claude, and OpenAI — then the workflows they power"
+        title="Discover workflows from any platform"
         caption="Start here"
         items={categories}
       />
@@ -131,7 +139,12 @@ export default function MarketingPage() {
         </div>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {featuredApps.map((app) => (
-            <MarketplaceAppCard key={app.title} {...app} />
+            <MarketplaceAppCard
+              key={app.title}
+              {...app}
+              imageUrl={displayCoverUrl({ slug: app.slug, category: app.category, cover_image_url: null })}
+              showImage
+            />
           ))}
         </div>
       </section>

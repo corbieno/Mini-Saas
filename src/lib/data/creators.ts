@@ -1,7 +1,8 @@
 import type { User } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getStripeClient, stripeFieldsFromAccount } from "@/lib/stripe";
 import { isStripeConfigured } from "@/lib/env";
+import { isSupabaseAdminConfigured } from "@/lib/supabase/admin";
+import { syncCreatorFromStripeAccountId } from "@/lib/data/stripe-connect";
 import type { Creator, CreatorMetrics, Install, Payout } from "@/lib/types";
 
 const EMPTY_METRICS: CreatorMetrics = {
@@ -82,13 +83,11 @@ export async function refreshCreatorStripeStatus(creator: Creator): Promise<Crea
   }
 
   try {
-    const account = await getStripeClient().accounts.retrieve(creator.stripe_account_id);
-    const fields = stripeFieldsFromAccount(account);
-    const supabase = await createSupabaseServerClient();
-    if (supabase) {
-      await supabase.from("creators").update(fields).eq("id", creator.id);
+    if (isSupabaseAdminConfigured()) {
+      await syncCreatorFromStripeAccountId(creator.stripe_account_id);
     }
-    return { ...creator, ...fields };
+    const refreshed = await getCreatorForUser(creator.user_id ?? "");
+    return refreshed ?? creator;
   } catch (error) {
     console.warn("Stripe account sync failed", error);
     return creator;

@@ -60,9 +60,17 @@ In the Supabase SQL editor, run these files in order:
 
 Both scripts are idempotent (`IF NOT EXISTS` / `ON CONFLICT`).
 
-### Provider filters (Grok, Claude, OpenAI)
+### Platforms, categories, and open source
 
-`/apps` chips now include **Grok**, **Claude**, and **OpenAI** in front of the workflow categories. Provider chips match the provider name in `apps.tags`; category chips match `apps.category` exactly (the old **Sales** chip is now **Sales Ops**, which is what the seed stores).
+`/apps` keeps workflow **category** chips (`Sales Ops`, `Inbox`, …) separate from **Built with** chips (Grok, Claude, OpenAI, Gemini, Llama, Mistral, DeepSeek, Qwen, Ollama, Hugging Face, LangChain, n8n, Flowise, plus any custom name a creator typed). Buyers can also filter **Open source** and **Self-hosted**. Platform names are plain text. No platform is required.
+
+Creators set these fields on the listing form. Open source products can still be paid. `repository_url` is public metadata, not a download or license-key delivery.
+
+If this project already has the schema, run this file in the Supabase SQL editor (safe to re-run). Do not apply it from the app build, and do not run it against a shared database from this branch until you intend to migrate:
+
+[`supabase/migrations/20261229180000_listing_platforms.sql`](supabase/migrations/20261229180000_listing_platforms.sql)
+
+The app still renders existing listings if it is deployed before that SQL runs. Platform filters then fall back to matching names in `apps.tags`.
 
 After pulling this change, re-run the seed so the new listings appear:
 
@@ -80,6 +88,31 @@ supabase db query -f supabase/seed.sql
 ```
 
 Seed creators are storefront-only (no `auth.users` row). Signing up in the app creates a separate creator profile via the `handle_new_user` trigger.
+
+## Listing images
+
+Creators add one cover and up to five gallery images from **Upload new app** or **Edit** on the dashboard. Buyers see the cover on marketplace cards and the gallery on the listing page. Listings with no images keep working and show a placeholder.
+
+`apps.description` is plain text, so images are not embedded in the description. Paths are saved on `cover_image_path` and `gallery_image_paths`. Files live in the private Storage bucket `listing-images`. The site signs those objects for `next/image` (one hour).
+
+A new database gets the columns, bucket, and policies from [`supabase/schema.sql`](supabase/schema.sql). If the project already has the schema, run this file in the Supabase SQL editor instead (it is safe to re-run):
+
+[`supabase/migrations/20261110153000_listing_images.sql`](supabase/migrations/20261110153000_listing_images.sql)
+
+That file:
+
+1. Adds the image columns. Existing rows get a null cover and an empty gallery.
+2. Creates the private `listing-images` bucket with a 5 MB limit and PNG, JPEG, WEBP, and GIF only.
+3. Lets only the listing owner upload, replace, or delete objects under `{listing-id}/{file}`.
+4. Lets anyone read objects whose listing is `approved` or `published`. Draft images stay private. Signed URLs use that read policy.
+
+The app checks type and size again before it stores a file and before it saves a new path onto the listing. `next/image` allows `https://<project>.supabase.co/storage/v1/object/sign/listing-images/**`. The production host `skpjpbhkxntmlcuzzjee.supabase.co` is included. Set `NEXT_PUBLIC_SUPABASE_URL` at build time to allow another `*.supabase.co` host.
+
+Uploads and image display need this SQL plus the Supabase env vars. The production build does not call Storage.
+
+```bash
+npm run test:listing-images
+```
 
 ## Test auth
 
@@ -114,7 +147,7 @@ stripe trigger account.updated
 
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
-| `GET` | `/api/apps?q=&category=&featured=` | public | List published apps |
+| `GET` | `/api/apps?q=&category=&built_with=&open_source=&self_hosted=&featured=` | public | List published apps |
 | `POST` | `/api/apps` | creator | Create a listing |
 | `GET` | `/api/creator/metrics` | creator | Dashboard RPC + related rows |
 | `GET` | `/api/creator/onboarding` | creator | Profile + Stripe sync |
@@ -131,6 +164,7 @@ See [`docs/data-model.md`](docs/data-model.md) for tables, RLS, and relationship
 | `npm run build` | Production build |
 | `npm run start` | Run the built app |
 | `npm run lint` | ESLint (flat config) |
+| `npm test` | Listing image and platform unit tests |
 
 ## Structure Highlights
 
@@ -155,4 +189,17 @@ supabase/seed.sql
 
 ## Out of scope (this MVP)
 
-Admin approval queue, featured-placement admin UI, app-manifest deploy hooks, production Vercel setup, and live paid checkout for buyers. Connect onboarding + webhook plumbing is in place so checkout can be added later.
+Admin approval queue, featured-placement admin UI, app-manifest deploy hooks, production Vercel setup, and delivering the app itself (downloads, hosted-access links, license keys). Checkout records the purchase and leaves `onPurchaseReadyForDelivery` as the hook for that later work.
+
+## Stripe checkout
+
+Paid listings use Stripe-hosted Checkout and destination charges. The listing owner is the only payout destination. The platform fee is `STRIPE_PLATFORM_FEE_PERCENT` (owner value `20`). Checkout refuses to start if that setting is missing or invalid.
+
+Creators choose **20% per sale** or **Ad Option** on the listing form. Ad Option sets the platform fee to 0% and shows ads on that listing. Existing subscriptions keep the fee plan they started with. Ad Option stays unselectable until an ad provider is configured.
+
+Apply [`supabase/migrations/20261229190000_stripe_purchases.sql`](supabase/migrations/20261229190000_stripe_purchases.sql) in the SQL editor. Do not run it from the app build.
+
+Webhook URLs:
+
+- Platform: `/api/stripe/webhook`
+- Connected accounts: `/api/stripe/connect-webhook`

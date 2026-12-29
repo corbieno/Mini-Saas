@@ -48,6 +48,11 @@ export function SiteHeader() {
             <Link href="/dashboard">Dashboard</Link>
           </Button>
           {user ? (
+            <Button variant="ghost" asChild>
+              <Link href="/purchases">Purchases</Link>
+            </Button>
+          ) : null}
+          {user ? (
             <form action="/auth/sign-out" method="post">
               <Button variant="outline" type="submit">
                 Log out
