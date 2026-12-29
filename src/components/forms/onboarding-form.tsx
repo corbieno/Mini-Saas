@@ -23,8 +23,8 @@ function statusCopy(creator: Creator | null) {
   if (!creator?.stripe_account_id) {
     return "Connect Stripe Express to receive payouts.";
   }
-  if (creator.charges_enabled) {
-    return "Stripe is connected and charges are enabled.";
+  if (creator.transfers_enabled || creator.payouts_enabled) {
+    return "Stripe is connected and this studio can receive transfers.";
   }
   if (creator.details_submitted) {
     return "Stripe is reviewing your account. This usually finishes within a few minutes.";

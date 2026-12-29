@@ -33,6 +33,7 @@ type AppRow = {
   repository_url?: string | null;
   license?: string | null;
   hosting_model?: string | null;
+  fee_plan?: string | null;
   creators: CreatorJoin;
 };
 
@@ -69,7 +70,7 @@ const APP_SELECT_PLATFORM = `
   hosting_model
 `;
 
-const APP_SELECT = `
+const APP_SELECT_WITHOUT_FEE = `
   ${APP_SELECT_IMAGES},
   built_with,
   no_ai,
@@ -77,6 +78,11 @@ const APP_SELECT = `
   repository_url,
   license,
   hosting_model
+`;
+
+const APP_SELECT = `
+  ${APP_SELECT_WITHOUT_FEE},
+  fee_plan
 `;
 
 const SIGNED_URL_TTL_SECONDS = 60 * 60;
@@ -155,6 +161,7 @@ export function mapAppRow(row: AppRow): MarketplaceApp {
     repository_url: row.repository_url ?? null,
     license: row.license ?? null,
     hosting_model: row.hosting_model && isHostingModel(row.hosting_model) ? row.hosting_model : null,
+    fee_plan: row.fee_plan === "ad_option" ? "ad_option" : "percent",
   };
 }
 
@@ -170,14 +177,14 @@ function missingSelectKind(message: string) {
 }
 
 async function selectApps(run: (select: string) => AppQuery) {
-  const attempts = [APP_SELECT, APP_SELECT_IMAGES, APP_SELECT_PLATFORM, APP_SELECT_LEGACY];
+  const attempts = [APP_SELECT, APP_SELECT_WITHOUT_FEE, APP_SELECT_IMAGES, APP_SELECT_PLATFORM, APP_SELECT_LEGACY];
   let last: Awaited<AppQuery> | null = null;
 
   for (const select of attempts) {
     const result = await run(select);
     last = result;
     if (!result.error) return result;
-    if (!missingSelectKind(result.error.message)) return result;
+    if (!missingSelectKind(result.error.message) && !/fee_plan/i.test(result.error.message)) return result;
     if (isMissingListingImageColumn(result.error.message)) {
       console.warn("Listing image columns are missing. Apply supabase/migrations/20261110153000_listing_images.sql.");
     }

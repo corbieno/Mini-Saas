@@ -21,6 +21,10 @@ export function formatAppPrice(price: number | string | null | undefined, pricin
     return formatted;
   }
 
+  if (pricingModel === "free" || Number(price) === 0) {
+    return "Free";
+  }
+
   if (pricingModel === "one_time") {
     return formatted;
   }

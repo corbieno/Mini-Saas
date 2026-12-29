@@ -69,6 +69,7 @@ function listing(
     | "repository_url"
     | "license"
     | "hosting_model"
+    | "fee_plan"
   > & {
     pricing_model?: string;
     built_with?: string[];
@@ -77,6 +78,7 @@ function listing(
     repository_url?: string | null;
     license?: string | null;
     hosting_model?: SampleListing["hosting_model"];
+    fee_plan?: SampleListing["fee_plan"];
   },
 ): SampleListing {
   const noAi = Boolean(partial.no_ai);
@@ -94,6 +96,7 @@ function listing(
     repository_url: partial.repository_url ?? null,
     license: partial.license ?? null,
     hosting_model: partial.hosting_model ?? null,
+    fee_plan: partial.fee_plan ?? "percent",
   };
 }
 
@@ -103,6 +106,7 @@ export const SAMPLE_LISTINGS: SampleListing[] = [
     id: "10000000-0000-4000-8000-000000000004",
     title: "Finance Sitter",
     slug: "finance-sitter",
+    fee_plan: "ad_option",
     category: "Finance",
     summary: "Daily cash intel + anomaly detection for small biz owners. Connects to Stripe, Mercury, QuickBooks.",
     description: "Watch cash, flag anomalies, and email a morning briefing your bookkeeper can trust.",

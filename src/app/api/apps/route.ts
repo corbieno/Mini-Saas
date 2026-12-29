@@ -4,6 +4,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ensureCreatorForUser, getAuthUser } from "@/lib/data/creators";
 import { readListingWrite } from "@/lib/listing-images";
 import { isMissingListingPlatformColumn, readListingPlatformWrite } from "@/lib/listing-platform";
+import { readFeePlanWrite } from "@/lib/fee-plan";
 import { PUBLIC_APP_STATUSES } from "@/lib/types";
 
 export async function GET(request: Request) {
@@ -57,6 +58,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: platform.error }, { status: 400 });
   }
 
+  const feePlan = readFeePlanWrite(body.fee_plan);
+  if (!feePlan.ok) {
+    return NextResponse.json({ error: feePlan.error }, { status: 400 });
+  }
+
   const { title, slug, category, summary, description, pricingModel, price } = parsed.value;
 
   const requestedStatus = typeof body.status === "string" ? body.status : "draft";
@@ -89,9 +95,26 @@ export async function POST(request: Request) {
       repository_url: platform.value.repository_url,
       license: platform.value.license,
       hosting_model: platform.value.hosting_model,
+      fee_plan: feePlan.feePlan,
     })
     .select("id, title, slug, category, summary, price, status")
     .single();
+
+  if (error && /fee_plan/i.test(error.message)) {
+    ({ data, error } = await supabase
+      .from("apps")
+      .insert({
+        ...insert,
+        built_with: platform.value.built_with,
+        no_ai: platform.value.no_ai,
+        source_kind: platform.value.source_kind,
+        repository_url: platform.value.repository_url,
+        license: platform.value.license,
+        hosting_model: platform.value.hosting_model,
+      })
+      .select("id, title, slug, category, summary, price, status")
+      .single());
+  }
 
   if (error && isMissingListingPlatformColumn(error.message)) {
     ({ data, error } = await supabase

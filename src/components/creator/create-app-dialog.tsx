@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { FeePlanFields } from "@/components/creator/fee-plan-fields";
 import { ListingImageEditor, type DraftListingImage } from "@/components/creator/listing-image-editor";
 import {
   EMPTY_PLATFORM_DRAFT,
@@ -17,10 +18,15 @@ import { slugify } from "@/lib/format";
 import { listingPlatformWriteFromForm } from "@/lib/listing-platform";
 import { APP_CATEGORIES, type MarketplaceApp } from "@/lib/types";
 
+type FeePlanUi = {
+  platformFeePercent: number | null;
+  adOptionAvailable: boolean;
+};
+
 type ListingEditorDialogProps = {
   mode: "create" | "edit";
   app?: MarketplaceApp;
-};
+} & FeePlanUi;
 
 function revokeBlob(url: string | null) {
   if (url?.startsWith("blob:")) URL.revokeObjectURL(url);
@@ -34,15 +40,15 @@ async function readJson(response: Response) {
   return payload;
 }
 
-export function CreateAppDialog() {
-  return <ListingEditorDialog mode="create" />;
+export function CreateAppDialog(props: FeePlanUi) {
+  return <ListingEditorDialog mode="create" {...props} />;
 }
 
-export function EditAppDialog({ app }: { app: MarketplaceApp }) {
-  return <ListingEditorDialog mode="edit" app={app} />;
+export function EditAppDialog({ app, ...props }: { app: MarketplaceApp } & FeePlanUi) {
+  return <ListingEditorDialog mode="edit" app={app} {...props} />;
 }
 
-function ListingEditorDialog({ mode, app }: ListingEditorDialogProps) {
+function ListingEditorDialog({ mode, app, platformFeePercent, adOptionAvailable }: ListingEditorDialogProps) {
   const router = useRouter();
   const baseId = useId();
   const [open, setOpen] = useState(false);
@@ -52,6 +58,7 @@ function ListingEditorDialog({ mode, app }: ListingEditorDialogProps) {
   const [summary, setSummary] = useState("");
   const [price, setPrice] = useState("29");
   const [pricingModel, setPricingModel] = useState("subscription");
+  const [feePlan, setFeePlan] = useState<"percent" | "ad_option">("percent");
   const [cover, setCover] = useState<DraftListingImage | null>(null);
   const [gallery, setGallery] = useState<DraftListingImage[]>([]);
   const [platform, setPlatform] = useState<ListingPlatformDraft>(EMPTY_PLATFORM_DRAFT);
@@ -98,6 +105,7 @@ function ListingEditorDialog({ mode, app }: ListingEditorDialogProps) {
     setSummary(app?.summary ?? "");
     setPrice(app ? (app.price == null ? "" : String(app.price)) : "29");
     setPricingModel(app?.pricing_model ?? "subscription");
+    setFeePlan(app?.fee_plan === "ad_option" ? "ad_option" : "percent");
     setPlatform({
       builtWith: app?.built_with ?? [],
       noAi: Boolean(app?.no_ai),
@@ -167,6 +175,7 @@ function ListingEditorDialog({ mode, app }: ListingEditorDialogProps) {
       summary,
       price: price === "" ? null : Number(price),
       pricing_model: pricingModel,
+      fee_plan: feePlan,
       built_with: platformWrite.value.built_with,
       no_ai: platformWrite.value.no_ai,
       source_kind: platformWrite.value.source_kind,
@@ -303,17 +312,41 @@ function ListingEditorDialog({ mode, app }: ListingEditorDialogProps) {
               </select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor={`${baseId}-price`}>Monthly price (USD)</Label>
-              <Input
-                id={`${baseId}-price`}
-                type="number"
-                min={0}
-                step="1"
-                value={price}
-                onChange={(event) => setPrice(event.target.value)}
-              />
+              <Label htmlFor={`${baseId}-pricing`}>Pricing</Label>
+              <select
+                id={`${baseId}-pricing`}
+                className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm"
+                value={pricingModel}
+                onChange={(event) => setPricingModel(event.target.value)}
+              >
+                <option value="subscription">Monthly subscription</option>
+                <option value="one_time">One-time purchase</option>
+                <option value="free">Free</option>
+              </select>
             </div>
           </div>
+          <div className="space-y-2">
+            <Label htmlFor={`${baseId}-price`}>Price (USD)</Label>
+            <Input
+              id={`${baseId}-price`}
+              type="number"
+              min={0}
+              step="0.01"
+              value={pricingModel === "free" ? "0" : price}
+              onChange={(event) => setPrice(event.target.value)}
+              disabled={pricingModel === "free"}
+            />
+          </div>
+          {pricingModel !== "free" ? (
+            <FeePlanFields
+              feePlan={feePlan}
+              price={price}
+              platformFeePercent={platformFeePercent}
+              adOptionAvailable={adOptionAvailable}
+              disabled={pending}
+              onChange={setFeePlan}
+            />
+          ) : null}
           <div className="space-y-2">
             <Label htmlFor={`${baseId}-summary`}>Summary</Label>
             <Textarea
