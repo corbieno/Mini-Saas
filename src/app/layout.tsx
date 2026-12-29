@@ -24,7 +24,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" style={{ backgroundColor: "#050807", colorScheme: "dark" }}>
       <body
         className={`${sans.variable} ${geistMono.variable} antialiased`}
       >

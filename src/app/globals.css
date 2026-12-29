@@ -3,14 +3,15 @@
 @tailwind utilities;
 
 /*
-  Mini SaaS theme
-  Warm apricot primary, dusty-blue neutrals. Tweak the variables below;
-  Tailwind colors, radii, and shadows read from them.
+  Mini SaaS theme — black canvas, teal-green outlines.
+  Tweak the variables below. Tailwind colors, radii, and shadows read from them.
+  Keep the inline background in src/app/layout.tsx in sync with --background
+  so the first paint stays black.
 
   Contrast targets (WCAG AA):
   - Body and UI text at least 4.5:1
-  - White / warm-white label on --primary at least 4.5:1
-  - Input borders at least 3:1 against the card (non-text)
+  - Dark label on --primary at least 4.5:1
+  - Teal outlines at least 3:1 against the black fill (non-text)
 */
 
 @layer base {
@@ -18,117 +19,103 @@
     --font-heading: var(--font-jakarta), "Plus Jakarta Sans", "Segoe UI", sans-serif;
     --font-sans: var(--font-jakarta), "Plus Jakarta Sans", "Segoe UI", sans-serif;
 
-    --background: #f3f6fa;
-    --foreground: #1c2b3a;
+    --background: #050807;
+    --foreground: #e7f4f0;
 
-    --card: #fffcfa;
-    --card-foreground: #1c2b3a;
+    --card: #0b100f;
+    --card-foreground: #e7f4f0;
 
-    --popover: #fffcfa;
-    --popover-foreground: #1c2b3a;
+    --popover: #0b100f;
+    --popover-foreground: #e7f4f0;
 
-    /* Apricot. #fff9f6 on #b1502c is about 5:1. */
-    --primary: #b1502c;
-    --primary-foreground: #fff9f6;
-    --primary-hover: #8f3d22;
+    /* Bright teal. #04211c on #2ee6c4 is about 10.7:1. */
+    --primary: #2ee6c4;
+    --primary-foreground: #04211c;
+    --primary-hover: #5eefd4;
 
-    --secondary: #e6eef6;
-    --secondary-foreground: #24364a;
+    --secondary: #12201c;
+    --secondary-foreground: #d5f6ee;
 
-    --muted: #eaf0f6;
-    --muted-foreground: #4e6276;
+    --muted: #121a18;
+    --muted-foreground: #9eb8b1;
 
-    --accent: #f8e6d8;
-    --accent-foreground: #6a3414;
+    --accent: #12352e;
+    --accent-foreground: #b8f5e6;
 
-    --destructive: #b42318;
-    --destructive-foreground: #fff8f6;
+    --destructive: #ff8d84;
+    --destructive-foreground: #2a0c0a;
 
-    --border: #d3dee9;
-    --input: #7691aa;
-    --ring: #b1502c;
+    --border: #2ee6c4;
+    --input: #2ee6c4;
+    --ring: #2ee6c4;
 
-    --sidebar: #e8eef5;
-    --sidebar-foreground: #1c2b3a;
-    --sidebar-border: #d3dee9;
-    --sidebar-accent: #f6d7c2;
-    --sidebar-accent-foreground: #1c2b3a;
+    --sidebar: #070b0a;
+    --sidebar-foreground: #e7f4f0;
+    --sidebar-border: #2ee6c4;
+    --sidebar-accent: #12352e;
+    --sidebar-accent-foreground: #d8fff6;
 
-    --glow-peach: rgb(232 164 120 / 0.28);
-    --glow-blue: rgb(148 176 214 / 0.32);
+    --glow-teal: rgb(46 230 196 / 0.14);
 
     --radius: 1.25rem;
-    --shadow-card: 0 1px 2px rgb(28 43 58 / 0.04), 0 14px 36px -20px rgb(36 58 92 / 0.35);
-    --shadow-soft: 0 24px 60px -28px rgb(36 58 92 / 0.4);
+    --shadow-card: 0 0 28px -18px rgb(46 230 196 / 0.7);
+    --shadow-soft: 0 0 48px -20px rgb(46 230 196 / 0.45), 0 24px 60px -28px rgb(0 0 0 / 0.8);
 
-    /* Same role in light and dark: 900 is ink, 50 is a quiet fill, 200 is a hairline. */
-    --slate-50: #f4f7fb;
-    --slate-100: #e7eef5;
-    --slate-200: #d3dee9;
-    --slate-300: #b4c3d4;
-    --slate-400: #5e7286;
-    --slate-500: #546578;
-    --slate-600: #45586c;
-    --slate-700: #33485c;
-    --slate-800: #243646;
-    --slate-900: #1c2b3a;
-    --slate-950: #101820;
+    /* Role-stable scale: 900 is ink, 50 is a quiet fill, 200 is the box outline. */
+    --slate-50: #101614;
+    --slate-100: #16302a;
+    --slate-200: #2ee6c4;
+    --slate-300: #1aa88e;
+    --slate-400: #8eaea6;
+    --slate-500: #a9c4bd;
+    --slate-600: #c5d9d3;
+    --slate-700: #d7e8e3;
+    --slate-800: #e7f4f0;
+    --slate-900: #f3fbf8;
+    --slate-950: #ffffff;
   }
 
+  /* Same palette if a .dark class is ever applied, so the page cannot flip light. */
   .dark {
-    --background: #141a24;
-    --foreground: #f4efea;
-
-    --card: #1c2430;
-    --card-foreground: #f4efea;
-
-    --popover: #1c2430;
-    --popover-foreground: #f4efea;
-
-    /* Lighter peach with dark text so labels stay above 4.5:1. */
-    --primary: #f2b07a;
-    --primary-foreground: #2a160c;
-    --primary-hover: #f6c49a;
-
-    --secondary: #2a3444;
-    --secondary-foreground: #f4efea;
-
-    --muted: #243040;
-    --muted-foreground: #c5d0dc;
-
-    --accent: #3d2c24;
-    --accent-foreground: #f6d3bc;
-
-    --destructive: #f2a39a;
-    --destructive-foreground: #2a100c;
-
-    --border: #647890;
-    --input: #7a90a8;
-    --ring: #f2b07a;
-
-    --sidebar: #1a212c;
-    --sidebar-foreground: #f4efea;
-    --sidebar-border: #647890;
-    --sidebar-accent: #3d2c24;
-    --sidebar-accent-foreground: #f6d3bc;
-
-    --glow-peach: rgb(242 176 122 / 0.1);
-    --glow-blue: rgb(120 150 190 / 0.14);
-
-    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.28), 0 16px 40px -22px rgb(0 0 0 / 0.55);
-    --shadow-soft: 0 24px 60px -28px rgb(0 0 0 / 0.6);
-
-    --slate-50: #222b39;
-    --slate-100: #2a3444;
-    --slate-200: #3a475a;
-    --slate-300: #516075;
-    --slate-400: #c5d0dc;
-    --slate-500: #d0dae4;
-    --slate-600: #d7e0ea;
-    --slate-700: #e4eaf1;
-    --slate-800: #eef2f6;
-    --slate-900: #f4efea;
-    --slate-950: #fff8f3;
+    --background: #050807;
+    --foreground: #e7f4f0;
+    --card: #0b100f;
+    --card-foreground: #e7f4f0;
+    --popover: #0b100f;
+    --popover-foreground: #e7f4f0;
+    --primary: #2ee6c4;
+    --primary-foreground: #04211c;
+    --primary-hover: #5eefd4;
+    --secondary: #12201c;
+    --secondary-foreground: #d5f6ee;
+    --muted: #121a18;
+    --muted-foreground: #9eb8b1;
+    --accent: #12352e;
+    --accent-foreground: #b8f5e6;
+    --destructive: #ff8d84;
+    --destructive-foreground: #2a0c0a;
+    --border: #2ee6c4;
+    --input: #2ee6c4;
+    --ring: #2ee6c4;
+    --sidebar: #070b0a;
+    --sidebar-foreground: #e7f4f0;
+    --sidebar-border: #2ee6c4;
+    --sidebar-accent: #12352e;
+    --sidebar-accent-foreground: #d8fff6;
+    --glow-teal: rgb(46 230 196 / 0.14);
+    --shadow-card: 0 0 28px -18px rgb(46 230 196 / 0.7);
+    --shadow-soft: 0 0 48px -20px rgb(46 230 196 / 0.45), 0 24px 60px -28px rgb(0 0 0 / 0.8);
+    --slate-50: #101614;
+    --slate-100: #16302a;
+    --slate-200: #2ee6c4;
+    --slate-300: #1aa88e;
+    --slate-400: #8eaea6;
+    --slate-500: #a9c4bd;
+    --slate-600: #c5d9d3;
+    --slate-700: #d7e8e3;
+    --slate-800: #e7f4f0;
+    --slate-900: #f3fbf8;
+    --slate-950: #ffffff;
   }
 
   * {
@@ -136,19 +123,14 @@
   }
 
   html {
-    color-scheme: light;
-  }
-
-  html.dark {
     color-scheme: dark;
+    background-color: #050807;
   }
 
   body {
     @apply bg-background text-foreground antialiased font-sans;
     letter-spacing: -0.011em;
-    background-image:
-      radial-gradient(1100px 520px at 110% -12%, var(--glow-peach), transparent 58%),
-      radial-gradient(880px 460px at -12% -8%, var(--glow-blue), transparent 55%);
+    background-image: radial-gradient(920px 440px at 100% -12%, var(--glow-teal), transparent 62%);
     background-attachment: fixed;
   }
 
@@ -158,4 +140,60 @@
   h4 {
     letter-spacing: -0.03em;
   }
+}
+
+/*
+  A few screens still use light Tailwind colors directly, including UI that
+  lands with the collaboration and listing-image branches. These overrides
+  keep those surfaces on the black palette without changing their behavior.
+*/
+.bg-white,
+.bg-white\/90 {
+  background-color: var(--card);
+}
+
+.via-white {
+  --tw-gradient-stops: var(--tw-gradient-from), var(--card), var(--tw-gradient-to, rgb(11 16 15 / 0));
+}
+
+.to-white {
+  --tw-gradient-to: var(--background);
+}
+
+.from-emerald-50 {
+  --tw-gradient-from: #10241e;
+}
+
+.to-emerald-50 {
+  --tw-gradient-to: #10241e;
+}
+
+.bg-amber-50 {
+  background-color: #1c1810;
+}
+
+.border-amber-200 {
+  border-color: #e0b15a;
+}
+
+.text-amber-950 {
+  color: #f6d7a8;
+}
+
+.bg-red-50 {
+  background-color: #241414;
+}
+
+.border-red-200 {
+  border-color: #ff8d84;
+}
+
+.text-red-600,
+.text-red-700 {
+  color: #ff8d84;
+}
+
+.text-emerald-600,
+.text-emerald-700 {
+  color: #7ddec0;
 }

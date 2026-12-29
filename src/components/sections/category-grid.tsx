@@ -25,7 +25,7 @@ export function CategoryGrid({ title, caption, items }: CategoryGridProps) {
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((item) => {
           const cardClassName =
-            "group relative flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-card transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-soft focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40";
+            "group relative flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-card transition hover:-translate-y-0.5 hover:border-primary hover:shadow-soft focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40";
           const body = (
             <>
               <div className="text-3xl" aria-hidden>
