@@ -29,6 +29,7 @@ export type MarketplaceApp = {
   license: string | null;
   hosting_model: "hosted" | "self_hosted" | "both" | null;
   fee_plan: "percent" | "ad_option";
+  delivery_ready: boolean;
 };
 
 export type Creator = {

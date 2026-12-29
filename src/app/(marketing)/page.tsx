@@ -4,47 +4,12 @@ import { ValueProps } from "@/components/sections/value-props";
 import { HowItWorks } from "@/components/sections/how-it-works";
 import { CtaPanel } from "@/components/sections/cta-panel";
 import { MarketplaceAppCard } from "@/components/marketplace/app-card";
+import { listApps } from "@/lib/data/apps";
+import { formatAppPrice } from "@/lib/format";
 import { displayCoverUrl } from "@/lib/sample-listings";
+import { isSampleListing } from "@/lib/sample-catalog";
 
-const featuredApps = [
-  {
-    title: "Grok Desk Runner",
-    description: "Desktop agent that watches a folder, reasons with Grok, and clicks through local apps for you.",
-    category: "Operations",
-    creator: "Nightshift Agents",
-    price: "$39/mo",
-    href: "/apps/grok-desk-runner",
-    slug: "grok-desk-runner",
-    tags: ["Desktop", "Agents"],
-    builtWith: ["Grok"],
-  },
-  {
-    title: "Local Llama Desk",
-    description: "Self-hosted inbox helper that runs Llama through Ollama on the buyer's machine.",
-    category: "Inbox",
-    creator: "Open Bench",
-    price: "$19/mo",
-    href: "/apps/local-llama-desk",
-    slug: "local-llama-desk",
-    tags: ["Inbox", "Local"],
-    builtWith: ["Llama", "Ollama"],
-    sourceKind: "open_weight" as const,
-    hostingModel: "self_hosted" as const,
-  },
-  {
-    title: "Flowise Ops Pack",
-    description: "Open source n8n and Flowise recipes for ops teams that want to host the workflows themselves.",
-    category: "Operations",
-    creator: "Open Bench",
-    price: "$15/mo",
-    href: "/apps/flowise-ops-pack",
-    slug: "flowise-ops-pack",
-    tags: ["Runbooks"],
-    builtWith: ["Flowise", "n8n"],
-    sourceKind: "open_source" as const,
-    hostingModel: "both" as const,
-  },
-];
+export const dynamic = "force-dynamic";
 
 const categories = [
   {
@@ -90,25 +55,36 @@ const valueProps = [
     title: "For creators",
     items: [
       { title: "Own your storefront", description: "Publish apps with pricing you control. We surface you to the right buyers." },
-      { title: "Usage analytics", description: "See installs, retention, and LTV so you know which automations to double down on." },
+      { title: "Purchase records", description: "See who bought each listing and whether that purchase is still active." },
     ],
   },
   {
     title: "For buyers",
     items: [
-      { title: "Trusted templates", description: "Every listing is reviewed, sandboxed, and comes with transparent pricing." },
-      { title: "Enterprise ready", description: "SOC2 on the roadmap, managed auth, and Stripe Connect payouts." },
+      { title: "Clear pricing", description: "Each listing shows its price and whether it is a monthly plan, a one-time purchase, or free." },
+      { title: "Account access", description: "Sign in to buy, then open My Purchases for the license key and delivery details." },
     ],
   },
 ];
 
 const howItWorks = [
   { title: "Creators ship", description: "Build on our Supabase + Next.js starter or bring your own endpoints.", detail: "Deploy via Vercel or your stack." },
-  { title: "Marketplace vets", description: "We run policy + QA checks, set up Stripe Connect, and feature top apps.", detail: "Average review turn-around: 48h." },
-  { title: "Buyers subscribe", description: "Customers install, share workspaces, and you get paid automatically.", detail: "Platform fees start at 10%." },
+  { title: "Creators connect payouts", description: "Creators finish Stripe Connect onboarding before a paid listing can take checkout.", detail: "Paid checkout stays closed until payments are configured." },
+  { title: "Buyers get the app", description: "After a purchase is active, the buyer opens My Purchases for the link, file, or install guide.", detail: "The platform fee is 20% per sale, unless the listing uses Ad Option." },
 ];
 
-export default function MarketingPage() {
+export default async function MarketingPage() {
+  const apps = await listApps();
+  const liveApps = apps.filter((app) => !isSampleListing(app) && app.delivery_ready);
+  const featuredApps = (apps.filter((app) => app.featured).length > 0 ? apps.filter((app) => app.featured) : apps).slice(0, 3);
+  const stats = [
+    ...(liveApps.length > 0
+      ? [{ label: liveApps.length === 1 ? "Listing for sale" : "Listings for sale", value: String(liveApps.length) }]
+      : []),
+    { label: "Platform fee", value: "20%" },
+    { label: "Platforms", value: "Any stack" },
+  ];
+
   return (
     <main className="space-y-20 pb-24">
       <LandingHero
@@ -117,11 +93,7 @@ export default function MarketingPage() {
         description="Launch automations, prompt tools, and agentic workflows from any stack — hosted APIs, open-weight models, self-hosted apps, or no AI at all."
         primaryCta={{ label: "Browse Mini SaaS", href: "/apps" }}
         secondaryCta={{ label: "List on Mini SaaS", href: "/dashboard" }}
-        stats={[
-          { label: "Apps live", value: "120+" },
-          { label: "Avg. creator payout", value: "$2.6k/mo" },
-          { label: "Platforms", value: "Any stack" },
-        ]}
+        stats={stats}
       />
 
       <CategoryGrid
@@ -133,15 +105,33 @@ export default function MarketingPage() {
       <section className="mx-auto w-full max-w-6xl space-y-8 px-4 sm:px-6">
         <div className="max-w-2xl space-y-2">
           <p className="text-sm font-medium uppercase tracking-[0.16em] text-slate-500">Featured</p>
-          <h2 className="text-3xl font-semibold text-slate-900">In-demand apps buyers are paying for</h2>
+          <h2 className="text-3xl font-semibold text-slate-900">
+            {featuredApps.some((app) => isSampleListing(app)) ? "Example listings" : "Featured listings"}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {featuredApps.some((app) => isSampleListing(app))
+              ? "These cards are examples of how a listing looks. Sample listings are not for sale and do not show real demand."
+              : "Published listings from the marketplace."}
+          </p>
         </div>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {featuredApps.map((app) => (
             <MarketplaceAppCard
-              key={app.title}
-              {...app}
-              imageUrl={displayCoverUrl({ slug: app.slug, category: app.category, cover_image_url: null })}
+              key={app.id}
+              title={app.title}
+              description={app.summary ?? ""}
+              category={app.category}
+              creator={app.creator_name ?? ""}
+              price={formatAppPrice(app.price, app.pricing_model)}
+              href={`/apps/${app.slug}`}
+              tags={app.tags}
+              builtWith={app.built_with}
+              noAi={app.no_ai}
+              sourceKind={app.source_kind}
+              hostingModel={app.hosting_model}
+              imageUrl={displayCoverUrl(app)}
               showImage
+              sample={isSampleListing(app)}
             />
           ))}
         </div>
@@ -152,7 +142,7 @@ export default function MarketingPage() {
       <CtaPanel
         eyebrow="beta invite"
         title="Ready to list your first Mini SaaS app?"
-        description="Onboard as a creator, connect Stripe payouts, and launch to buyers in less than an hour on MiniSaaS.app."
+        description="Onboard as a creator, connect Stripe payouts, add a delivery method, and publish a listing."
         primaryCta={{ label: "Start onboarding", href: "/onboarding" }}
         secondaryCta={{ label: "Talk to us", href: "mailto:hey@minisaas.app" }}
       />

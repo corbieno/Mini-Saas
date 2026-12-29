@@ -170,7 +170,7 @@ See [`docs/data-model.md`](docs/data-model.md) for tables, RLS, and relationship
 | `npm run build` | Production build |
 | `npm run start` | Run the built app |
 | `npm run lint` | ESLint (flat config) |
-| `npm test` | Listing image, platform, Stripe, and collaboration tests |
+| `npm test` | Listing image, platform, Stripe, collaboration, and delivery tests |
 
 ## Structure Highlights
 
@@ -205,7 +205,23 @@ Paid listings use Stripe-hosted Checkout and destination charges. The listing ow
 
 Creators choose **20% per sale** or **Ad Option** on the listing form. Ad Option sets the platform fee to 0% and shows ads on that listing. Existing subscriptions keep the fee plan they started with. Ad Option stays unselectable until an ad provider is configured.
 
-Apply [`supabase/migrations/20261229190000_stripe_purchases.sql`](supabase/migrations/20261229190000_stripe_purchases.sql) in the SQL editor. Do not run it from the app build.
+Apply the migrations in this order in the SQL editor. Do not run them from the app build, and do not apply them to production from this preview:
+
+1. `supabase/migrations/20261106151749_creator_collaborations.sql`
+2. `supabase/migrations/20261110153000_listing_images.sql`
+3. `supabase/migrations/20261229180000_listing_platforms.sql`
+4. `supabase/migrations/20261229190000_stripe_purchases.sql`
+5. `supabase/migrations/20261229200000_app_delivery.sql`
+
+## App delivery
+
+Creators choose a hosted link, a private downloadable file, a repo or install guide, or more than one. A listing without a working delivery method stays a draft. Buyers open **My Purchases** for the link, a short-lived download, setup notes, and the license key.
+
+Access stays open for paid one-time purchases. Subscriptions stay open while paid, including cancel-at-period-end, until the subscription ends. `past_due` stays open during payment retries. Full refunds and lost disputes close access.
+
+License checks: [`docs/license-verification.md`](docs/license-verification.md).
+
+Uploaded files are not malware-scanned, and there is no admin review screen. Both are open risks.
 
 Webhook URLs:
 

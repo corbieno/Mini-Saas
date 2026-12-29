@@ -86,6 +86,7 @@ const paidListing = {
   currency: "usd",
   creator_id: "creator_1",
   fee_plan: "percent",
+  delivery_ready: true,
 };
 
 test("seeded listings without a connected creator are not purchasable", () => {

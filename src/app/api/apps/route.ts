@@ -5,7 +5,6 @@ import { ensureCreatorForUser, getAuthUser } from "@/lib/data/creators";
 import { readListingWrite } from "@/lib/listing-images";
 import { isMissingListingPlatformColumn, readListingPlatformWrite } from "@/lib/listing-platform";
 import { readFeePlanWrite } from "@/lib/fee-plan";
-import { PUBLIC_APP_STATUSES } from "@/lib/types";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -65,10 +64,8 @@ export async function POST(request: Request) {
 
   const { title, slug, category, summary, description, pricingModel, price } = parsed.value;
 
-  const requestedStatus = typeof body.status === "string" ? body.status : "draft";
-  const status = PUBLIC_APP_STATUSES.includes(requestedStatus as (typeof PUBLIC_APP_STATUSES)[number])
-    ? requestedStatus
-    : "draft";
+  // New listings start as drafts. Publishing happens after a working delivery method is saved.
+  const status = "draft";
 
   const insert = {
     creator_id: creator.id,

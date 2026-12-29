@@ -199,6 +199,11 @@ function viewRequest(row: RequestRow, slugs: Map<string, string>): Collaboration
 }
 
 export async function loadCollaborationOverview(creatorId: string): Promise<CollaborationResult<CollaborationOverview>> {
+  const { localFixtureSessionActive, LOCAL_FIXTURE_COLLABORATIONS } = await import("@/lib/local-fixtures");
+  if (await localFixtureSessionActive()) {
+    return { ok: true, data: { ...LOCAL_FIXTURE_COLLABORATIONS, creator_id: creatorId } };
+  }
+
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
     return { ok: false, error: "Supabase is not configured", status: 503 };

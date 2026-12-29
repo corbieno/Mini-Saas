@@ -10,8 +10,12 @@ function isProtectedPath(pathname: string) {
 export async function proxy(request: NextRequest) {
   const { response, user, configured } = await updateSession(request);
   const { pathname } = request.nextUrl;
+  const fixtureSession =
+    process.env.MINI_SAAS_LOCAL_FIXTURES === "1" &&
+    process.env.VERCEL !== "1" &&
+    request.cookies.get("mini_saas_local_fixture")?.value === "1";
 
-  if (configured && isProtectedPath(pathname) && !user) {
+  if (configured && isProtectedPath(pathname) && !user && !fixtureSession) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     loginUrl.searchParams.set("next", `${pathname}${request.nextUrl.search}`);

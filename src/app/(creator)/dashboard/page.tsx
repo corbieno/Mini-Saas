@@ -75,7 +75,7 @@ export default async function CreatorDashboardPage() {
         </div>
       ) : null}
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5">
+      <section className="rounded-2xl border border-border bg-card p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold text-slate-900">Collaborations</h2>
@@ -179,6 +179,7 @@ export default async function CreatorDashboardPage() {
                     <p className="font-medium text-slate-900">{app.title}</p>
                     <p className="text-xs text-slate-500">
                       {app.category} · {app.status} · {formatAppPrice(app.price, app.pricing_model)} · {app.fee_plan === "ad_option" ? "Ad Option" : `${platformFeePercent ?? 20}% per sale`}
+                      {!app.delivery_ready ? " · Delivery needed before sale" : ""}
                     </p>
                     {collaborationWith ? (
                       <p className="text-xs font-medium text-slate-700">Built in collaboration with {collaborationWith}</p>

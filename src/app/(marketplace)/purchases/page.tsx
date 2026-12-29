@@ -19,7 +19,7 @@ export default async function BuyerPurchasesPage() {
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pb-16 pt-8">
       <div>
         <p className="text-sm uppercase tracking-wide text-muted-foreground">Purchases</p>
-        <h1 className="text-3xl font-semibold text-foreground">Your purchases</h1>
+        <h1 className="text-3xl font-semibold text-foreground">My Purchases</h1>
       </div>
       {purchases.length === 0 ? (
         <p className="text-sm text-muted-foreground">You have not bought a listing yet.</p>

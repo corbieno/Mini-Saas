@@ -9,6 +9,7 @@ import { CollaborationCredit } from "@/components/marketplace/collaboration-cred
 import { getAppBySlug, listApps } from "@/lib/data/apps";
 import { collaboratorNamesByApp } from "@/lib/data/collaborations";
 import { displayCoverUrl } from "@/lib/sample-listings";
+import { isSampleListing } from "@/lib/sample-catalog";
 import { formatAppPrice, formatCollaboratorNames } from "@/lib/format";
 import {
   hostingModelLabel,
@@ -46,7 +47,10 @@ export default async function MarketplaceAppDetailPage({
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 pb-16 pt-8">
       <div className="space-y-3">
-        <Badge variant="outline">{app.category}</Badge>
+        <div className="flex flex-wrap gap-2">
+          <Badge variant="outline">{app.category}</Badge>
+          {isSampleListing(app) ? <Badge variant="secondary">Example</Badge> : null}
+        </div>
         <h1 className="text-4xl font-semibold text-foreground">{app.title}</h1>
         <p className="text-lg text-muted-foreground">{app.summary}</p>
         <p className="text-sm text-muted-foreground">
@@ -133,6 +137,7 @@ export default async function MarketplaceAppDetailPage({
                 sourceKind={item.source_kind}
                 hostingModel={item.hosting_model}
                 collaborationWith={formatCollaboratorNames(collaborators.get(item.id) ?? [])}
+                sample={isSampleListing(item)}
               />
             ))}
           </div>

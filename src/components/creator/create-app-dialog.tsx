@@ -3,6 +3,7 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { FeePlanFields } from "@/components/creator/fee-plan-fields";
+import { ListingDeliveryFields } from "@/components/creator/listing-delivery-fields";
 import { ListingImageEditor, type DraftListingImage } from "@/components/creator/listing-image-editor";
 import {
   EMPTY_PLATFORM_DRAFT,
@@ -16,6 +17,13 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { slugify } from "@/lib/format";
 import { listingPlatformWriteFromForm } from "@/lib/listing-platform";
+import {
+  deliveryDraftFromRecord,
+  deliveryReadiness,
+  EMPTY_DELIVERY_DRAFT,
+  type ListingDeliveryDraft,
+  type ListingDeliveryRecord,
+} from "@/lib/listing-delivery";
 import { APP_CATEGORIES, type MarketplaceApp } from "@/lib/types";
 
 type FeePlanUi = {
@@ -62,6 +70,8 @@ function ListingEditorDialog({ mode, app, platformFeePercent, adOptionAvailable 
   const [cover, setCover] = useState<DraftListingImage | null>(null);
   const [gallery, setGallery] = useState<DraftListingImage[]>([]);
   const [platform, setPlatform] = useState<ListingPlatformDraft>(EMPTY_PLATFORM_DRAFT);
+  const [delivery, setDelivery] = useState<ListingDeliveryDraft>(EMPTY_DELIVERY_DRAFT);
+  const [uploadingFile, setUploadingFile] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [slugTouched, setSlugTouched] = useState(false);
@@ -114,6 +124,15 @@ function ListingEditorDialog({ mode, app, platformFeePercent, adOptionAvailable 
       license: app?.license ?? "",
       hostingModel: app?.hosting_model ?? "",
     });
+    setDelivery(EMPTY_DELIVERY_DRAFT);
+    if (app?.id) {
+      void fetch(`/api/apps/${app.id}/delivery`)
+        .then(async (response) => {
+          const payload = (await response.json().catch(() => ({}))) as { data?: ListingDeliveryRecord | null };
+          if (response.ok) setDelivery(deliveryDraftFromRecord(payload.data));
+        })
+        .catch(() => undefined);
+    }
     setSlugTouched(mode === "edit");
     setCover(
       app?.cover_image_path
@@ -191,7 +210,7 @@ function ListingEditorDialog({ mode, app, platformFeePercent, adOptionAvailable 
         const response = await fetch("/api/apps", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...fields, status: "approved" }),
+          body: JSON.stringify({ ...fields, status: "draft" }),
         });
         const payload = await readJson(response);
         id = payload.data?.id ?? null;
@@ -242,6 +261,37 @@ function ListingEditorDialog({ mode, app, platformFeePercent, adOptionAvailable 
           }),
         });
         await readJson(response);
+      }
+
+      const readiness = deliveryReadiness(delivery);
+      const deliveryResponse = await fetch(`/api/apps/${id}/delivery`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          hosted_enabled: delivery.hostedEnabled,
+          hosted_url: delivery.hostedUrl,
+          file_enabled: delivery.fileEnabled,
+          file_path: delivery.filePath,
+          file_name: delivery.fileName,
+          repo_enabled: delivery.repoEnabled,
+          repo_url: delivery.repoUrl,
+          install_guide: delivery.installGuide,
+          instructions: delivery.instructions,
+          publish: readiness.ready,
+        }),
+      });
+      const deliveryPayload = (await deliveryResponse.json().catch(() => ({}))) as { error?: string; reasons?: string[] };
+      if (!deliveryResponse.ok && deliveryResponse.status !== 409) {
+        throw new Error(deliveryPayload.error || "Could not save delivery");
+      }
+      if (!readiness.ready) {
+        setError(readiness.reasons[0] ?? "Add a working delivery method before putting this listing on sale.");
+        savedRef.current = true;
+        router.refresh();
+        return;
+      }
+      if (!deliveryResponse.ok) {
+        throw new Error(deliveryPayload.error || deliveryPayload.reasons?.[0] || "Could not publish listing");
       }
 
       savedRef.current = true;
@@ -300,7 +350,7 @@ function ListingEditorDialog({ mode, app, platformFeePercent, adOptionAvailable 
               <Label htmlFor={`${baseId}-category`}>Category</Label>
               <select
                 id={`${baseId}-category`}
-                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"
+                className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
                 value={category}
                 onChange={(event) => setCategory(event.target.value)}
               >
@@ -370,6 +420,62 @@ function ListingEditorDialog({ mode, app, platformFeePercent, adOptionAvailable 
             onGalleryChange={setGallery}
             onRetire={retire}
           />
+          <ListingDeliveryFields
+            idPrefix={baseId}
+            value={delivery}
+            disabled={pending}
+            uploading={uploadingFile}
+            onChange={setDelivery}
+            onUpload={(file) => {
+              void (async () => {
+                setUploadingFile(true);
+                setError(null);
+                try {
+                  let id = listingIdRef.current;
+                  if (!id) {
+                    const response = await fetch("/api/apps", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        title: title || "Untitled app",
+                        slug: slug || slugify(title || "untitled-app"),
+                        category,
+                        summary,
+                        price: price === "" ? null : Number(price),
+                        pricing_model: pricingModel,
+                        fee_plan: feePlan,
+                        status: "draft",
+                      }),
+                    });
+                    const payload = await readJson(response);
+                    id = payload.data?.id ?? null;
+                    if (!id) throw new Error("Save the listing before uploading a file.");
+                    listingIdRef.current = id;
+                  }
+                  const body = new FormData();
+                  body.append("file", file);
+                  const response = await fetch(`/api/apps/${id}/delivery`, { method: "POST", body });
+                  const payload = (await response.json().catch(() => ({}))) as {
+                    error?: string;
+                    data?: { path?: string; name?: string };
+                  };
+                  if (!response.ok || !payload.data?.path) {
+                    throw new Error(payload.error || "Could not upload the delivery file");
+                  }
+                  setDelivery((current) => ({
+                    ...current,
+                    fileEnabled: true,
+                    filePath: payload.data?.path ?? null,
+                    fileName: payload.data?.name ?? file.name,
+                  }));
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : "Could not upload the delivery file");
+                } finally {
+                  setUploadingFile(false);
+                }
+              })();
+            }}
+          />
           {error ? (
             <p className="text-sm text-red-600" role="alert">
               {error}
@@ -377,7 +483,7 @@ function ListingEditorDialog({ mode, app, platformFeePercent, adOptionAvailable 
           ) : null}
           <DialogFooter>
             <Button type="submit" disabled={pending}>
-              {pending ? "Saving…" : mode === "create" ? "Publish listing" : "Save listing"}
+              {pending ? "Saving…" : mode === "create" ? "Save and publish" : "Save listing"}
             </Button>
           </DialogFooter>
         </form>

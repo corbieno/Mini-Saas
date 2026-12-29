@@ -159,13 +159,13 @@ export function ListingImageEditor({
           </label>
         </div>
         {cover ? (
-          <div className="relative aspect-[16/9] overflow-hidden rounded-2xl border border-slate-200">
+          <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-border bg-card">
             <Preview image={cover} alt="Cover preview" />
             <Button
               type="button"
               variant="outline"
               size="icon-xs"
-              className="absolute top-2 right-2 bg-white"
+              className="absolute top-2 right-2 bg-card"
               aria-label="Remove cover image"
               onClick={() => {
                 onRetire(cover);
@@ -176,7 +176,7 @@ export function ListingImageEditor({
             </Button>
           </div>
         ) : (
-          <div className="flex aspect-[16/9] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-200 bg-gradient-to-br from-slate-50 via-white to-emerald-50 text-slate-400">
+          <div className="flex aspect-[16/10] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border bg-muted/40 text-muted-foreground">
             <ImageIcon className="size-6" aria-hidden />
             <span className="text-xs">Cover preview</span>
           </div>

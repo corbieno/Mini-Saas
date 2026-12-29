@@ -92,7 +92,7 @@ export function CollaborationPanel({ overview }: { overview: CollaborationOvervi
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-slate-200 bg-white p-5">
+      <section className="rounded-2xl border border-border bg-card p-5">
         <div className="flex items-start gap-3">
           <Checkbox
             id="collaboration-opt-in"

@@ -43,12 +43,11 @@ export default async function CheckoutCompletePage({
       <h1 className="text-3xl font-semibold text-foreground">Confirming your purchase</h1>
       <p className="text-sm text-muted-foreground">
         {stripeStatus === "paid"
-          ? "Stripe received the payment. Mini SaaS is recording it from the webhook."
-          : "Payment is still confirming. This page does not grant access by itself."}
+          ? "Stripe received the payment. Mini SaaS is recording it from the webhook. Open My Purchases to see the status."
+          : "Payment is still processing. This page does not grant access by itself. My Purchases will show the app after the payment is confirmed."}
       </p>
-      <p className="text-sm text-muted-foreground">App delivery is not part of this checkout yet.</p>
       <Button variant="outline" asChild>
-        <Link href="/purchases">View purchases</Link>
+        <Link href="/purchases">My Purchases</Link>
       </Button>
     </main>
   );

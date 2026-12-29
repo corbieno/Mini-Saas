@@ -22,6 +22,7 @@ type ListingRow = {
   currency: string;
   creator_id: string | null;
   fee_plan?: string | null;
+  delivery_ready?: boolean | null;
 };
 
 type CreatorRow = {
@@ -57,9 +58,13 @@ export async function POST(request: Request) {
   const admin = createSupabaseAdminClient();
   const { data: listing, error: listingError } = await admin
     .from("apps")
-    .select("id, slug, title, status, pricing_model, price, currency, creator_id, fee_plan")
+    .select("id, slug, title, status, pricing_model, price, currency, creator_id, fee_plan, delivery_ready")
     .eq("slug", slug)
     .maybeSingle();
+
+  if (listingError && /delivery_ready/i.test(listingError.message)) {
+    return NextResponse.json({ error: "This listing is not available to buy yet." }, { status: 409 });
+  }
 
   if (listingError || !listing) {
     return NextResponse.json({ error: "This listing is not available to buy yet." }, { status: 404 });
@@ -91,6 +96,8 @@ export async function POST(request: Request) {
       currency: app.currency,
       creator_id: app.creator_id,
       fee_plan: app.fee_plan,
+      slug: app.slug,
+      delivery_ready: app.delivery_ready === true,
     },
     creator: creatorRow,
     paymentsConfigured: isPaymentsConfigured() || (price === 0 || app.pricing_model === "free"),

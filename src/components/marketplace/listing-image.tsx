@@ -40,7 +40,7 @@ export function ListingImage({ src, alt, sizes, priority = false, className }: L
       sizes={sizes}
       priority={priority}
       unoptimized={skipOptimization(src)}
-      className={cn("object-cover", className)}
+      className={cn("object-contain", className)}
     />
   );
 }
@@ -58,7 +58,7 @@ export function ListingGallery({
 
   return (
     <section className="space-y-3" aria-label={`${title} images`}>
-      <div className="relative aspect-[16/9] overflow-hidden rounded-3xl border border-slate-200">
+      <div className="relative aspect-[16/10] overflow-hidden rounded-3xl border border-border bg-card">
         <ListingImage
           src={coverUrl}
           alt={coverUrl ? (coverUrl.startsWith("/samples/") ? `${title} sample cover` : `${title} cover`) : ""}

@@ -34,6 +34,7 @@ type AppRow = {
   license?: string | null;
   hosting_model?: string | null;
   fee_plan?: string | null;
+  delivery_ready?: boolean | null;
   creators: CreatorJoin;
 };
 
@@ -82,7 +83,8 @@ const APP_SELECT_WITHOUT_FEE = `
 
 const APP_SELECT = `
   ${APP_SELECT_WITHOUT_FEE},
-  fee_plan
+  fee_plan,
+  delivery_ready
 `;
 
 const SIGNED_URL_TTL_SECONDS = 60 * 60;
@@ -162,6 +164,7 @@ export function mapAppRow(row: AppRow): MarketplaceApp {
     license: row.license ?? null,
     hosting_model: row.hosting_model && isHostingModel(row.hosting_model) ? row.hosting_model : null,
     fee_plan: row.fee_plan === "ad_option" ? "ad_option" : "percent",
+    delivery_ready: Boolean(row.delivery_ready),
   };
 }
 
@@ -184,7 +187,7 @@ async function selectApps(run: (select: string) => AppQuery) {
     const result = await run(select);
     last = result;
     if (!result.error) return result;
-    if (!missingSelectKind(result.error.message) && !/fee_plan/i.test(result.error.message)) return result;
+    if (!missingSelectKind(result.error.message) && !/fee_plan|delivery_ready/i.test(result.error.message)) return result;
     if (isMissingListingImageColumn(result.error.message)) {
       console.warn("Listing image columns are missing. Apply supabase/migrations/20261110153000_listing_images.sql.");
     }
@@ -248,9 +251,11 @@ export type ListAppsFilters = {
 };
 
 export async function listApps(filters: ListAppsFilters = {}): Promise<MarketplaceApp[]> {
+  const { localFixturesEnabled, LOCAL_FIXTURE_LISTING } = await import("@/lib/local-fixtures");
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
-    return filterSampleListings(filters);
+    const samples = filterSampleListings(filters);
+    return localFixturesEnabled() ? [LOCAL_FIXTURE_LISTING, ...samples] : samples;
   }
 
   const { data, error } = await selectApps((select) => {
@@ -325,6 +330,11 @@ export async function listApps(filters: ListAppsFilters = {}): Promise<Marketpla
 }
 
 export async function getAppBySlug(slug: string): Promise<MarketplaceApp | null> {
+  const { localFixturesEnabled, LOCAL_FIXTURE_LISTING } = await import("@/lib/local-fixtures");
+  if (localFixturesEnabled() && slug === LOCAL_FIXTURE_LISTING.slug) {
+    return LOCAL_FIXTURE_LISTING;
+  }
+
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
     return sampleListingBySlug(slug);
@@ -342,6 +352,11 @@ export async function getAppBySlug(slug: string): Promise<MarketplaceApp | null>
 }
 
 export async function listCreatorApps(creatorId: string): Promise<MarketplaceApp[]> {
+  const { localFixtureSessionActive, LOCAL_FIXTURE_LISTING } = await import("@/lib/local-fixtures");
+  if ((await localFixtureSessionActive()) && creatorId === LOCAL_FIXTURE_LISTING.creator_id) {
+    return [LOCAL_FIXTURE_LISTING];
+  }
+
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
     return [];

@@ -15,6 +15,11 @@ const EMPTY_METRICS: CreatorMetrics = {
 };
 
 export async function getAuthUser() {
+  const { localFixtureSessionActive, localFixtureUser } = await import("@/lib/local-fixtures");
+  if (await localFixtureSessionActive()) {
+    return localFixtureUser();
+  }
+
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
     return null;
@@ -28,6 +33,23 @@ export async function getAuthUser() {
 }
 
 export async function getCreatorForUser(userId: string): Promise<Creator | null> {
+  const { localFixtureSessionActive, LOCAL_FIXTURE_LISTING, localFixtureUser } = await import("@/lib/local-fixtures");
+  if ((await localFixtureSessionActive()) && userId === localFixtureUser().id) {
+    return {
+      id: LOCAL_FIXTURE_LISTING.creator_id ?? "",
+      user_id: userId,
+      workspace_name: LOCAL_FIXTURE_LISTING.creator_name ?? "Local Preview Studio",
+      contact_email: "buyer@example.test",
+      status: "active",
+      country: "US",
+      stripe_account_id: null,
+      charges_enabled: false,
+      payouts_enabled: false,
+      details_submitted: true,
+      transfers_enabled: false,
+    };
+  }
+
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
     return null;

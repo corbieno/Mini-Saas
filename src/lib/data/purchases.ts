@@ -31,6 +31,11 @@ const PURCHASE_SELECT = `
 `;
 
 export async function getPurchaseForBuyer(purchaseId: string, buyerUserId: string): Promise<Purchase | null> {
+  const { localFixtureSessionActive, LOCAL_FIXTURE_PURCHASE } = await import("@/lib/local-fixtures");
+  if ((await localFixtureSessionActive()) && purchaseId === LOCAL_FIXTURE_PURCHASE.id && buyerUserId === LOCAL_FIXTURE_PURCHASE.buyer_user_id) {
+    return LOCAL_FIXTURE_PURCHASE;
+  }
+
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
     return null;
@@ -73,6 +78,11 @@ export async function getPurchaseBySessionForBuyer(sessionId: string, buyerUserI
 }
 
 export async function listBuyerPurchases(buyerUserId: string): Promise<Purchase[]> {
+  const { localFixtureSessionActive, LOCAL_FIXTURE_PURCHASE } = await import("@/lib/local-fixtures");
+  if ((await localFixtureSessionActive()) && buyerUserId === LOCAL_FIXTURE_PURCHASE.buyer_user_id) {
+    return [LOCAL_FIXTURE_PURCHASE];
+  }
+
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
     return [];

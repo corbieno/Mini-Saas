@@ -11,8 +11,9 @@
     "test:listing-platform": "node --test scripts/test-listing-platform.mjs",
     "test:stripe-payments": "node --test scripts/test-stripe-payments.mjs",
     "test:collaboration": "node scripts/test-collaboration.mjs",
+    "test:delivery": "node --test scripts/test-delivery-access.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "npm run test:listing-images && npm run test:listing-platform && npm run test:stripe-payments && npm run test:collaboration"
+    "test": "npm run test:listing-images && npm run test:listing-platform && npm run test:stripe-payments && npm run test:collaboration && npm run test:delivery"
   },
   "dependencies": {
     "@supabase/ssr": "^0.9.0",

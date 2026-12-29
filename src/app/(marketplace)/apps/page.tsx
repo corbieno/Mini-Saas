@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatAppPrice, formatCollaboratorNames } from "@/lib/format";
 import { LISTING_PLATFORMS } from "@/lib/listing-platform";
+import { isSampleListing } from "@/lib/sample-catalog";
 import { APP_CATEGORIES, isMarketplaceProvider } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -154,7 +155,7 @@ export default async function MarketplaceAppsPage({
               sourceKind={app.source_kind}
               hostingModel={app.hosting_model}
               collaborationWith={formatCollaboratorNames(collaborators.get(app.id) ?? [])}
-              sample={app.id.startsWith("sample-") || app.slug.startsWith("sample-")}
+              sample={isSampleListing(app)}
             />
           ))}
         </section>

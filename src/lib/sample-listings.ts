@@ -70,6 +70,7 @@ function listing(
     | "license"
     | "hosting_model"
     | "fee_plan"
+    | "delivery_ready"
   > & {
     pricing_model?: string;
     built_with?: string[];
@@ -97,6 +98,7 @@ function listing(
     license: partial.license ?? null,
     hosting_model: partial.hosting_model ?? null,
     fee_plan: partial.fee_plan ?? "percent",
+    delivery_ready: false,
   };
 }
 

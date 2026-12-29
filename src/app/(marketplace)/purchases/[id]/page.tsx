@@ -4,7 +4,11 @@ import { ManageSubscriptionButton } from "@/components/marketplace/manage-subscr
 import { Button } from "@/components/ui/button";
 import { getAuthUser } from "@/lib/data/creators";
 import { getPurchaseForBuyer, purchaseAppSlug, purchaseAppTitle } from "@/lib/data/purchases";
+import { getBuyerDelivery, getBuyerLicenseKey } from "@/lib/data/delivery";
+import { accessDeniedReason, purchaseGrantsAccess } from "@/lib/delivery-access";
+import { onPurchaseReadyForDelivery } from "@/lib/delivery";
 import { formatUsd } from "@/lib/format";
+import { PurchaseDelivery } from "@/components/marketplace/purchase-delivery";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +52,16 @@ export default async function PurchaseConfirmationPage({
   }
 
   const slug = purchaseAppSlug(purchase);
+  if (purchaseGrantsAccess(purchase)) {
+    await onPurchaseReadyForDelivery({
+      id: purchase.id,
+      app_id: purchase.app_id,
+      buyer_user_id: purchase.buyer_user_id,
+      status: purchase.status,
+    });
+  }
+  const delivery = purchaseGrantsAccess(purchase) ? await getBuyerDelivery(purchase.app_id) : null;
+  const licenseKey = purchaseGrantsAccess(purchase) ? await getBuyerLicenseKey(purchase.id) : null;
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pb-16 pt-8">
@@ -76,9 +90,12 @@ export default async function PurchaseConfirmationPage({
           </div>
         ) : null}
       </dl>
-      <p className="text-sm text-muted-foreground">
-        Mini SaaS has recorded this purchase. App delivery is not part of this checkout yet.
-      </p>
+      <PurchaseDelivery
+        purchaseId={purchase.id}
+        delivery={delivery}
+        licenseKey={licenseKey}
+        accessReason={accessDeniedReason(purchase)}
+      />
       <div className="flex flex-wrap gap-2">
         {purchase.pricing_model === "subscription" && purchase.stripe_customer_id ? (
           <ManageSubscriptionButton purchaseId={purchase.id} />

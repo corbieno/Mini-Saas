@@ -2,15 +2,18 @@ import { PUBLIC_APP_STATUSES } from "./types.ts";
 import { getPlatformFeeSetting, type PlatformFeeParse } from "./platform-fee.ts";
 import { isAdOptionAvailable } from "./ads/config.ts";
 import { normalizeFeePlan } from "./fee-plan.ts";
+import { isSampleListing } from "./sample-catalog.ts";
 
 export type ListingForCheckout = {
   id: string;
+  slug?: string;
   status: string;
   pricing_model: string;
   price: number | null;
   currency: string;
   creator_id: string | null;
   fee_plan?: string | null;
+  delivery_ready?: boolean | null;
 };
 
 export type CreatorForCheckout = {
@@ -61,6 +64,14 @@ export function listingCheckoutEligibility(input: {
 
   if (!listing.creator_id || !input.creator) {
     return { kind: "unavailable", reason: "This listing is not available to buy yet." };
+  }
+
+  if (isSampleListing(listing)) {
+    return { kind: "unavailable", reason: "This is an example listing. It is not for sale." };
+  }
+
+  if (listing.delivery_ready !== true) {
+    return { kind: "unavailable", reason: "This listing is not available to buy yet. The creator has not added a working delivery method." };
   }
 
   if (isFreeListing(listing)) {
