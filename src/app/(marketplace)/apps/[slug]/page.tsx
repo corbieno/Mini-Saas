@@ -4,7 +4,9 @@ import { MarketplaceAppCard } from "@/components/marketplace/app-card";
 import { ListingGallery } from "@/components/marketplace/listing-image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CreatorMark } from "@/components/marketplace/creator-mark";
 import { getAppBySlug, listApps } from "@/lib/data/apps";
+import { displayCoverUrl } from "@/lib/sample-listings";
 import { formatAppPrice } from "@/lib/format";
 import { isMarketplaceProvider } from "@/lib/types";
 
@@ -33,7 +35,9 @@ export default async function MarketplaceAppDetailPage({
         <Badge variant="outline">{app.category}</Badge>
         <h1 className="text-4xl font-semibold text-slate-900">{app.title}</h1>
         <p className="text-lg text-slate-600">{app.summary}</p>
-        <p className="text-sm text-slate-500">{app.creator_name ?? "Independent creator"}</p>
+        <p className="text-sm text-slate-500">
+          <CreatorMark name={app.creator_name} />
+        </p>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-slate-50 p-6">
@@ -46,7 +50,7 @@ export default async function MarketplaceAppDetailPage({
         </Button>
       </div>
 
-      <ListingGallery title={app.title} coverUrl={app.cover_image_url} gallery={app.gallery_images} />
+      <ListingGallery title={app.title} coverUrl={displayCoverUrl(app)} gallery={app.gallery_images} />
 
       {app.description ? <p className="text-base leading-7 text-slate-700">{app.description}</p> : null}
 
@@ -73,7 +77,7 @@ export default async function MarketplaceAppDetailPage({
                 creator={item.creator_name ?? ""}
                 price={formatAppPrice(item.price, item.pricing_model)}
                 href={`/apps/${item.slug}`}
-                imageUrl={item.cover_image_url}
+                imageUrl={displayCoverUrl(item)}
                 showImage
                 tags={item.tags}
               />

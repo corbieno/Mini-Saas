@@ -10,8 +10,9 @@ type ListingImageProps = {
   className?: string;
 };
 
-function isGif(src: string) {
-  return src.split("?")[0]?.toLowerCase().endsWith(".gif") ?? false;
+function skipOptimization(src: string) {
+  const path = src.split("?")[0]?.toLowerCase() ?? "";
+  return path.endsWith(".gif") || path.endsWith(".svg");
 }
 
 export function ListingImage({ src, alt, sizes, priority = false, className }: ListingImageProps) {
@@ -19,11 +20,11 @@ export function ListingImage({ src, alt, sizes, priority = false, className }: L
     return (
       <div
         className={cn(
-          "flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-100 via-white to-emerald-50",
+          "flex h-full w-full items-center justify-center bg-[#050807]",
           className,
         )}
       >
-        <div className="flex flex-col items-center gap-2 text-slate-400">
+        <div className="flex flex-col items-center gap-2 text-[#2dffc6]">
           <ImageIcon className="size-7" strokeWidth={1.5} aria-hidden />
           <span className="text-[11px] font-medium uppercase tracking-[0.16em]">No image yet</span>
         </div>
@@ -38,7 +39,7 @@ export function ListingImage({ src, alt, sizes, priority = false, className }: L
       fill
       sizes={sizes}
       priority={priority}
-      unoptimized={isGif(src)}
+      unoptimized={skipOptimization(src)}
       className={cn("object-cover", className)}
     />
   );
@@ -60,7 +61,7 @@ export function ListingGallery({
       <div className="relative aspect-[16/9] overflow-hidden rounded-3xl border border-slate-200">
         <ListingImage
           src={coverUrl}
-          alt={coverUrl ? `${title} cover` : ""}
+          alt={coverUrl ? (coverUrl.startsWith("/samples/") ? `${title} sample cover` : `${title} cover`) : ""}
           sizes="(min-width: 896px) 896px, 100vw"
           priority={Boolean(coverUrl)}
         />

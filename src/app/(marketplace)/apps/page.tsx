@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { listApps } from "@/lib/data/apps";
+import { displayCoverUrl } from "@/lib/sample-listings";
 import { MarketplaceAppCard } from "@/components/marketplace/app-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -81,7 +82,7 @@ export default async function MarketplaceAppsPage({
               creator={app.creator_name ?? ""}
               price={formatAppPrice(app.price, app.pricing_model)}
               href={`/apps/${app.slug}`}
-              imageUrl={app.cover_image_url}
+              imageUrl={displayCoverUrl(app)}
               showImage
               tags={app.tags}
             />

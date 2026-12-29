@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CreatorMark } from "@/components/marketplace/creator-mark";
 import { ListingImage } from "@/components/marketplace/listing-image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,7 +36,7 @@ export function MarketplaceAppCard({
         <div className="relative aspect-[16/10] border-b border-slate-200">
           <ListingImage
             src={imageUrl}
-            alt={imageUrl ? `${title} cover` : ""}
+            alt={imageUrl ? (imageUrl.startsWith("/samples/") ? `${title} sample cover` : `${title} cover`) : ""}
             sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
           />
         </div>
@@ -43,7 +44,9 @@ export function MarketplaceAppCard({
       <CardHeader>
         <div className="flex items-center justify-between">
           <Badge variant="outline">{category}</Badge>
-          <span className="text-xs text-slate-500">{creator ?? "—"}</span>
+          <span className="max-w-[55%] text-xs text-slate-500">
+            <CreatorMark name={creator} />
+          </span>
         </div>
         <CardTitle className="text-xl font-semibold text-slate-900">{title}</CardTitle>
         <p className="text-sm text-slate-600">{description}</p>

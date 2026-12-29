@@ -4,6 +4,7 @@ import { ValueProps } from "@/components/sections/value-props";
 import { HowItWorks } from "@/components/sections/how-it-works";
 import { CtaPanel } from "@/components/sections/cta-panel";
 import { MarketplaceAppCard } from "@/components/marketplace/app-card";
+import { displayCoverUrl } from "@/lib/sample-listings";
 
 const featuredApps = [
   {
@@ -13,6 +14,7 @@ const featuredApps = [
     creator: "Nightshift Agents",
     price: "$39/mo",
     href: "/apps/grok-desk-runner",
+    slug: "grok-desk-runner",
     tags: ["Grok", "Desktop", "Agents"],
   },
   {
@@ -22,6 +24,7 @@ const featuredApps = [
     creator: "Hearth Context",
     price: "$39/mo",
     href: "/apps/claude-research-desk",
+    slug: "claude-research-desk",
     tags: ["Claude", "Research", "PDF"],
   },
   {
@@ -31,6 +34,7 @@ const featuredApps = [
     creator: "Prompt Foundry",
     price: "$32/mo",
     href: "/apps/assistants-switchboard",
+    slug: "assistants-switchboard",
     tags: ["OpenAI", "Assistants", "Support"],
   },
 ];
@@ -131,7 +135,12 @@ export default function MarketingPage() {
         </div>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {featuredApps.map((app) => (
-            <MarketplaceAppCard key={app.title} {...app} />
+            <MarketplaceAppCard
+              key={app.title}
+              {...app}
+              imageUrl={displayCoverUrl({ slug: app.slug, category: app.category, cover_image_url: null })}
+              showImage
+            />
           ))}
         </div>
       </section>

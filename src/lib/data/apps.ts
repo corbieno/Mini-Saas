@@ -1,4 +1,5 @@
 import { LISTING_IMAGES_BUCKET, isMissingListingImageColumn } from "@/lib/listing-images";
+import { filterSampleListings, sampleListingBySlug } from "@/lib/sample-listings";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isMarketplaceProvider, PUBLIC_APP_STATUSES, type MarketplaceApp } from "@/lib/types";
 
@@ -161,7 +162,7 @@ export type ListAppsFilters = {
 export async function listApps(filters: ListAppsFilters = {}): Promise<MarketplaceApp[]> {
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
-    return [];
+    return filterSampleListings(filters);
   }
 
   const { data, error } = await selectApps((select) => {
@@ -201,7 +202,7 @@ export async function listApps(filters: ListAppsFilters = {}): Promise<Marketpla
   });
   if (error) {
     console.warn("Failed to list apps", error.message);
-    return [];
+    return filterSampleListings(filters);
   }
 
   return attachListingImageUrls(supabase, ((data ?? []) as AppRow[]).map(mapAppRow));
@@ -210,13 +211,13 @@ export async function listApps(filters: ListAppsFilters = {}): Promise<Marketpla
 export async function getAppBySlug(slug: string): Promise<MarketplaceApp | null> {
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
-    return null;
+    return sampleListingBySlug(slug);
   }
 
   const { data, error } = await selectApps((select) => supabase.from("apps").select(select).eq("slug", slug).maybeSingle());
   if (error) {
     console.warn("Failed to load app", error.message);
-    return null;
+    return sampleListingBySlug(slug);
   }
 
   if (!data) return null;
