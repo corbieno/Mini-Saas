@@ -1,3 +1,5 @@
+import { isListingPlatform, LISTING_PLATFORMS } from "./listing-platform.ts";
+
 export type CreatorStatus = "pending" | "onboarding" | "active" | "approved";
 
 export type AppStatus = "draft" | "approved" | "published";
@@ -20,6 +22,12 @@ export type MarketplaceApp = {
   cover_image_path: string | null;
   cover_image_url: string | null;
   gallery_images: { path: string; url: string | null }[];
+  built_with: string[];
+  no_ai: boolean;
+  source_kind: "open_source" | "open_weight" | null;
+  repository_url: string | null;
+  license: string | null;
+  hosting_model: "hosted" | "self_hosted" | "both" | null;
 };
 
 export type Creator = {
@@ -82,16 +90,14 @@ export const APP_CATEGORIES = [
   "Inbox",
 ] as const;
 
-/** First-class model ecosystems. Provider chips match this name in `apps.tags`. */
-export const MARKETPLACE_PROVIDERS = ["Grok", "Claude", "OpenAI"] as const;
+export const MARKETPLACE_PROVIDERS = LISTING_PLATFORMS;
 
 /**
- * Browse chips on `/apps`. Provider names come first so Grok / Claude / OpenAI
- * are first-class discovery, then workflow categories that match seed `category`
- * values exactly (including "Sales Ops" — not the old "Sales" chip).
+ * Workflow category chips on `/apps`. Platform names are a separate filter
+ * (`built_with`) so platforms are not mixed into categories.
  */
-export const MARKETPLACE_FILTERS = ["All", ...MARKETPLACE_PROVIDERS, ...APP_CATEGORIES] as const;
+export const MARKETPLACE_FILTERS = ["All", ...APP_CATEGORIES] as const;
 
-export function isMarketplaceProvider(value: string): value is (typeof MARKETPLACE_PROVIDERS)[number] {
-  return (MARKETPLACE_PROVIDERS as readonly string[]).includes(value);
+export function isMarketplaceProvider(value: string): boolean {
+  return isListingPlatform(value);
 }

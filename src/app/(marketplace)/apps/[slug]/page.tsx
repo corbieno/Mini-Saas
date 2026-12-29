@@ -8,7 +8,12 @@ import { CreatorMark } from "@/components/marketplace/creator-mark";
 import { getAppBySlug, listApps } from "@/lib/data/apps";
 import { displayCoverUrl } from "@/lib/sample-listings";
 import { formatAppPrice } from "@/lib/format";
-import { isMarketplaceProvider } from "@/lib/types";
+import {
+  hostingModelLabel,
+  isSafeHttpUrl,
+  sourceKindLabel,
+  visibleListingTags,
+} from "@/lib/listing-platform";
 
 export const dynamic = "force-dynamic";
 
@@ -24,26 +29,32 @@ export default async function MarketplaceAppDetailPage({
     notFound();
   }
 
-  const providerTag = app.tags.find((tag) => isMarketplaceProvider(tag));
-  const related = (await listApps({ category: providerTag ?? app.category }))
+  const relatedFilter = app.built_with[0]
+    ? { builtWith: app.built_with[0] }
+    : { category: app.category };
+  const related = (await listApps(relatedFilter))
     .filter((item) => item.id !== app.id)
     .slice(0, 3);
+  const extraTags = visibleListingTags(app.tags, app.built_with);
+  const sourceLabel = sourceKindLabel(app.source_kind);
+  const hostingLabel = hostingModelLabel(app.hosting_model);
+  const repoUrl = app.repository_url && isSafeHttpUrl(app.repository_url) ? app.repository_url : null;
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 pb-16 pt-8">
       <div className="space-y-3">
         <Badge variant="outline">{app.category}</Badge>
-        <h1 className="text-4xl font-semibold text-slate-900">{app.title}</h1>
-        <p className="text-lg text-slate-600">{app.summary}</p>
-        <p className="text-sm text-slate-500">
+        <h1 className="text-4xl font-semibold text-foreground">{app.title}</h1>
+        <p className="text-lg text-muted-foreground">{app.summary}</p>
+        <p className="text-sm text-muted-foreground">
           <CreatorMark name={app.creator_name} />
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-slate-50 p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-border bg-muted/40 p-6">
         <div>
-          <p className="text-xs uppercase tracking-wide text-slate-500">Starting at</p>
-          <p className="text-3xl font-semibold text-slate-900">{formatAppPrice(app.price, app.pricing_model)}</p>
+          <p className="text-xs uppercase tracking-wide text-muted-foreground">Starting at</p>
+          <p className="text-3xl font-semibold text-foreground">{formatAppPrice(app.price, app.pricing_model)}</p>
         </div>
         <Button size="lg" asChild>
           <Link href="/login">Get this app</Link>
@@ -52,11 +63,50 @@ export default async function MarketplaceAppDetailPage({
 
       <ListingGallery title={app.title} coverUrl={displayCoverUrl(app)} gallery={app.gallery_images} />
 
-      {app.description ? <p className="text-base leading-7 text-slate-700">{app.description}</p> : null}
+      {app.description ? <p className="text-base leading-7 text-foreground">{app.description}</p> : null}
 
-      {app.tags.length > 0 ? (
+      <section className="space-y-3 rounded-2xl border border-border p-5">
+        <h2 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">Built with</h2>
+        <p className="text-sm text-foreground">
+          {app.no_ai ? "No AI" : app.built_with.length > 0 ? app.built_with.join(" · ") : "Not specified"}
+        </p>
+        {sourceLabel || app.license || repoUrl || hostingLabel ? (
+          <dl className="grid gap-2 text-sm sm:grid-cols-2">
+            {sourceLabel ? (
+              <div>
+                <dt className="text-muted-foreground">Source</dt>
+                <dd>{sourceLabel}</dd>
+              </div>
+            ) : null}
+            {app.license ? (
+              <div>
+                <dt className="text-muted-foreground">License</dt>
+                <dd>{app.license}</dd>
+              </div>
+            ) : null}
+            {hostingLabel ? (
+              <div>
+                <dt className="text-muted-foreground">Hosting</dt>
+                <dd>{hostingLabel}</dd>
+              </div>
+            ) : null}
+            {repoUrl ? (
+              <div>
+                <dt className="text-muted-foreground">Repository</dt>
+                <dd>
+                  <a href={repoUrl} className="underline" rel="noreferrer" target="_blank">
+                    {repoUrl}
+                  </a>
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+        ) : null}
+      </section>
+
+      {extraTags.length > 0 ? (
         <div className="flex flex-wrap gap-2">
-          {app.tags.map((tag) => (
+          {extraTags.map((tag) => (
             <Badge key={tag} variant="secondary">
               {tag}
             </Badge>
@@ -66,7 +116,7 @@ export default async function MarketplaceAppDetailPage({
 
       {related.length > 0 ? (
         <section className="space-y-4">
-          <h2 className="text-xl font-semibold text-slate-900">Related apps</h2>
+          <h2 className="text-xl font-semibold text-foreground">Related apps</h2>
           <div className="grid gap-6 sm:grid-cols-2">
             {related.map((item) => (
               <MarketplaceAppCard
@@ -80,6 +130,10 @@ export default async function MarketplaceAppDetailPage({
                 imageUrl={displayCoverUrl(item)}
                 showImage
                 tags={item.tags}
+                builtWith={item.built_with}
+                noAi={item.no_ai}
+                sourceKind={item.source_kind}
+                hostingModel={item.hosting_model}
               />
             ))}
           </div>

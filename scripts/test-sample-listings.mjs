@@ -52,7 +52,7 @@ test("offline catalog filters like the marketplace and includes Stageboard", () 
   const finance = filterSampleListings({ category: "Finance" });
   assert.deepEqual(
     finance.map((app) => app.slug),
-    ["finance-sitter"],
+    ["finance-sitter", "ledger-clerk"],
   );
   const grok = filterSampleListings({ category: "Grok" });
   assert.ok(grok.every((app) => app.tags.includes("Grok")));

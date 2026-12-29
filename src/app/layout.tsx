@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Mini SaaS",
-  description: "Revenue-focused micro SaaS marketplace and creator surfaces for AI automations.",
+  description: "Marketplace for micro-SaaS products built on any platform, including open source and self-hosted tools.",
 };
 
 export default function RootLayout({

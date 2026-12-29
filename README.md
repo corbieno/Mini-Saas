@@ -60,9 +60,17 @@ In the Supabase SQL editor, run these files in order:
 
 Both scripts are idempotent (`IF NOT EXISTS` / `ON CONFLICT`).
 
-### Provider filters (Grok, Claude, OpenAI)
+### Platforms, categories, and open source
 
-`/apps` chips now include **Grok**, **Claude**, and **OpenAI** in front of the workflow categories. Provider chips match the provider name in `apps.tags`; category chips match `apps.category` exactly (the old **Sales** chip is now **Sales Ops**, which is what the seed stores).
+`/apps` keeps workflow **category** chips (`Sales Ops`, `Inbox`, …) separate from **Built with** chips (Grok, Claude, OpenAI, Gemini, Llama, Mistral, DeepSeek, Qwen, Ollama, Hugging Face, LangChain, n8n, Flowise, plus any custom name a creator typed). Buyers can also filter **Open source** and **Self-hosted**. Platform names are plain text. No platform is required.
+
+Creators set these fields on the listing form. Open source products can still be paid. `repository_url` is public metadata, not a download or license-key delivery.
+
+If this project already has the schema, run this file in the Supabase SQL editor (safe to re-run). Do not apply it from the app build, and do not run it against a shared database from this branch until you intend to migrate:
+
+[`supabase/migrations/20261229180000_listing_platforms.sql`](supabase/migrations/20261229180000_listing_platforms.sql)
+
+The app still renders existing listings if it is deployed before that SQL runs. Platform filters then fall back to matching names in `apps.tags`.
 
 After pulling this change, re-run the seed so the new listings appear:
 
@@ -139,7 +147,7 @@ stripe trigger account.updated
 
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
-| `GET` | `/api/apps?q=&category=&featured=` | public | List published apps |
+| `GET` | `/api/apps?q=&category=&built_with=&open_source=&self_hosted=&featured=` | public | List published apps |
 | `POST` | `/api/apps` | creator | Create a listing |
 | `GET` | `/api/creator/metrics` | creator | Dashboard RPC + related rows |
 | `GET` | `/api/creator/onboarding` | creator | Profile + Stripe sync |
@@ -156,6 +164,7 @@ See [`docs/data-model.md`](docs/data-model.md) for tables, RLS, and relationship
 | `npm run build` | Production build |
 | `npm run start` | Run the built app |
 | `npm run lint` | ESLint (flat config) |
+| `npm test` | Listing image and platform unit tests |
 
 ## Structure Highlights
 
