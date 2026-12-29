@@ -189,4 +189,17 @@ supabase/seed.sql
 
 ## Out of scope (this MVP)
 
-Admin approval queue, featured-placement admin UI, app-manifest deploy hooks, production Vercel setup, and live paid checkout for buyers. Connect onboarding + webhook plumbing is in place so checkout can be added later.
+Admin approval queue, featured-placement admin UI, app-manifest deploy hooks, production Vercel setup, and delivering the app itself (downloads, hosted-access links, license keys). Checkout records the purchase and leaves `onPurchaseReadyForDelivery` as the hook for that later work.
+
+## Stripe checkout
+
+Paid listings use Stripe-hosted Checkout and destination charges. The listing owner is the only payout destination. The platform fee is `STRIPE_PLATFORM_FEE_PERCENT` (owner value `20`). Checkout refuses to start if that setting is missing or invalid.
+
+Creators choose **20% per sale** or **Ad Option** on the listing form. Ad Option sets the platform fee to 0% and shows ads on that listing. Existing subscriptions keep the fee plan they started with. Ad Option stays unselectable until an ad provider is configured.
+
+Apply [`supabase/migrations/20261229190000_stripe_purchases.sql`](supabase/migrations/20261229190000_stripe_purchases.sql) in the SQL editor. Do not run it from the app build.
+
+Webhook URLs:
+
+- Platform: `/api/stripe/webhook`
+- Connected accounts: `/api/stripe/connect-webhook`

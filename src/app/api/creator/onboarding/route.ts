@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { ensureCreatorForUser, getAuthUser, getCreatorForUser, refreshCreatorStripeStatus } from "@/lib/data/creators";
+import { createConnectAccountLink, createMarketplaceRecipientAccount } from "@/lib/data/stripe-connect";
 import { getSiteUrl, isStripeConfigured } from "@/lib/env";
+import { createSupabaseAdminClient, isSupabaseAdminConfigured } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getStripeClient } from "@/lib/stripe";
 
 async function loadCreator() {
   const user = await getAuthUser();
@@ -88,30 +89,32 @@ export async function POST(request: Request) {
   }
 
   if (!isStripeConfigured()) {
-    return NextResponse.json({ error: "Stripe is not configured" }, { status: 503 });
+    return NextResponse.json({ error: "Payments aren't available yet." }, { status: 503 });
   }
 
   if (!country) {
     return NextResponse.json({ error: "Business country is required before connecting Stripe" }, { status: 400 });
   }
 
+  if (!isSupabaseAdminConfigured()) {
+    return NextResponse.json({ error: "Payments aren't available yet." }, { status: 503 });
+  }
+
   try {
-    const stripe = getStripeClient();
     let accountId = updated.stripe_account_id as string | null;
+    const admin = createSupabaseAdminClient();
 
     if (!accountId) {
-      const account = await stripe.accounts.create({
-        type: "express",
+      const account = await createMarketplaceRecipientAccount({
         country,
         email: contactEmail,
-        metadata: {
-          creator_id: updated.id,
-          user_id: user.id,
-        },
+        displayName: workspaceName,
+        creatorId: updated.id,
+        userId: user.id,
       });
       accountId = account.id;
 
-      const { error: stripeUpdateError } = await supabase
+      const { error: stripeUpdateError } = await admin
         .from("creators")
         .update({
           stripe_account_id: accountId,
@@ -120,24 +123,25 @@ export async function POST(request: Request) {
         .eq("id", updated.id);
 
       if (stripeUpdateError) {
-        return NextResponse.json({ error: stripeUpdateError.message }, { status: 400 });
+        return NextResponse.json({ error: "Could not save the Stripe account." }, { status: 400 });
       }
     }
 
     const siteUrl = getSiteUrl(request);
-    const accountLink = await stripe.accountLinks.create({
-      account: accountId,
-      refresh_url: `${siteUrl}/onboarding?stripe=refresh`,
-      return_url: `${siteUrl}/onboarding?stripe=return`,
-      type: "account_onboarding",
+    const synced = await refreshCreatorStripeStatus({ ...creator, stripe_account_id: accountId });
+    const url = await createConnectAccountLink({
+      accountId,
+      refreshUrl: `${siteUrl}/onboarding?stripe=refresh`,
+      returnUrl: `${siteUrl}/onboarding?stripe=return`,
+      dashboard: Boolean(synced.transfers_enabled || synced.payouts_enabled),
     });
 
     return NextResponse.json({
-      url: accountLink.url,
+      url,
       creator: { ...updated, stripe_account_id: accountId, status: "onboarding" },
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Unable to start Stripe Connect onboarding";
-    return NextResponse.json({ error: message }, { status: 400 });
+    console.error("Connect onboarding failed", error);
+    return NextResponse.json({ error: "Unable to start Stripe Connect onboarding" }, { status: 400 });
   }
 }

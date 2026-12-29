@@ -3,14 +3,15 @@ import { CreateAppDialog, EditAppDialog } from "@/components/creator/create-app-
 import { StatCard } from "@/components/creator/stat-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { isAdOptionAvailable } from "@/lib/ads/config";
 import { listCreatorApps } from "@/lib/data/apps";
+import { listCreatorPurchases, purchaseAppTitle } from "@/lib/data/purchases";
+import { getPlatformFeeSetting } from "@/lib/platform-fee";
 import {
   ensureCreatorForUser,
   getAuthUser,
   getCreatorForUser,
   getCreatorMetrics,
-  installAppTitle,
-  listCreatorInstalls,
   listCreatorPayouts,
   refreshCreatorStripeStatus,
 } from "@/lib/data/creators";
@@ -24,16 +25,19 @@ export default async function CreatorDashboardPage() {
   const creator = loaded ? await refreshCreatorStripeStatus(loaded) : null;
   const metrics = await getCreatorMetrics();
   const apps = creator ? await listCreatorApps(creator.id) : [];
-  const installs = creator ? await listCreatorInstalls(creator.id) : [];
+  const purchases = creator ? await listCreatorPurchases(creator.id) : [];
   const payouts = creator ? await listCreatorPayouts(creator.id) : [];
   const nextPayout = metrics.next_payout ?? payouts[0] ?? null;
-  const stripeReady = Boolean(creator?.charges_enabled);
+  const stripeReady = Boolean(creator?.transfers_enabled || creator?.payouts_enabled);
+  const feeSetting = getPlatformFeeSetting();
+  const platformFeePercent = feeSetting.ok ? feeSetting.percent : null;
+  const adOptionAvailable = isAdOptionAvailable();
   const profileHref = apps[0] ? `/apps/${apps[0].slug}` : "/apps";
 
   const stats = [
-    { label: "MRR", value: formatUsd(metrics.mrr, "$0") },
-    { label: "Active installs", value: String(metrics.active_installs) },
-    { label: "Churn", value: `${metrics.churn_rate}%` },
+    { label: "Creator MRR", value: formatUsd(metrics.mrr, "$0") },
+    { label: "Active purchases", value: String(metrics.active_installs) },
+    { label: platformFeePercent != null ? `Platform fee ${platformFeePercent}%` : "Platform fee", value: platformFeePercent != null ? `${platformFeePercent}%` : "Not set" },
   ];
 
   return (
@@ -52,7 +56,7 @@ export default async function CreatorDashboardPage() {
           <Button variant="outline" asChild>
             <Link href={profileHref}>View marketplace profile</Link>
           </Button>
-          <CreateAppDialog />
+          <CreateAppDialog platformFeePercent={platformFeePercent} adOptionAvailable={adOptionAvailable} />
         </div>
       </header>
 
@@ -97,23 +101,23 @@ export default async function CreatorDashboardPage() {
             <CardTitle>Recent buyers</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            {installs.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center text-sm text-slate-600">
-                No installs yet. Share your listing from the marketplace to get your first buyer.
+            {purchases.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-6 text-center text-sm text-muted-foreground">
+                No purchases yet. Share your listing from the marketplace to get your first buyer.
               </div>
             ) : (
-              installs.map((buyer) => (
+              purchases.map((purchase) => (
                 <div
-                  key={buyer.id}
-                  className="flex items-center justify-between rounded-2xl border border-slate-100 p-3"
+                  key={purchase.id}
+                  className="flex items-center justify-between rounded-2xl border border-border p-3"
                 >
                   <div>
-                    <p className="font-medium text-slate-900">{buyer.buyer_company || buyer.buyer_email || "Buyer"}</p>
-                    <p className="text-xs text-slate-500">
-                      {buyer.plan || installAppTitle(buyer)} · {buyer.status}
+                    <p className="font-medium text-foreground">{purchase.buyer_email || "Buyer"}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {purchaseAppTitle(purchase)} · {purchase.status} · {purchase.fee_plan === "ad_option" ? "Ad Option" : `${purchase.platform_fee_percent ?? platformFeePercent ?? 20}% fee`}
                     </p>
                   </div>
-                  <span className="text-xs text-slate-500">{formatDateLabel(buyer.created_at)}</span>
+                  <span className="text-xs text-muted-foreground">{formatUsd(purchase.creator_amount_cents / 100, "$0")}</span>
                 </div>
               ))
             )}
@@ -140,11 +144,11 @@ export default async function CreatorDashboardPage() {
                   <div>
                     <p className="font-medium text-slate-900">{app.title}</p>
                     <p className="text-xs text-slate-500">
-                      {app.category} · {app.status} · {formatAppPrice(app.price, app.pricing_model)}
+                      {app.category} · {app.status} · {formatAppPrice(app.price, app.pricing_model)} · {app.fee_plan === "ad_option" ? "Ad Option" : `${platformFeePercent ?? 20}% per sale`}
                     </p>
                   </div>
                   <div className="flex gap-2">
-                    <EditAppDialog app={app} />
+                    <EditAppDialog app={app} platformFeePercent={platformFeePercent} adOptionAvailable={adOptionAvailable} />
                     <Button variant="outline" size="sm" asChild>
                       <Link href={`/apps/${app.slug}`}>View</Link>
                     </Button>

@@ -189,6 +189,9 @@ export function readListingWrite(body: Record<string, unknown>) {
   if (price != null && Number.isNaN(price)) {
     return { ok: false as const, error: "Price must be a number" };
   }
+  if (pricingModel !== "subscription" && pricingModel !== "one_time" && pricingModel !== "free") {
+    return { ok: false as const, error: "Pricing must be a monthly subscription, one-time purchase, or free." };
+  }
 
   const value: ListingWrite = {
     title,

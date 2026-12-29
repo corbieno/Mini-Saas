@@ -8,6 +8,7 @@ import {
   listCreatorPayouts,
 } from "@/lib/data/creators";
 import { listCreatorApps } from "@/lib/data/apps";
+import { listCreatorPurchases } from "@/lib/data/purchases";
 
 export async function GET() {
   const user = await getAuthUser();
@@ -20,11 +21,12 @@ export async function GET() {
     return NextResponse.json({ error: "Could not load creator profile" }, { status: 500 });
   }
 
-  const [metrics, apps, installs, payouts] = await Promise.all([
+  const [metrics, apps, installs, payouts, purchases] = await Promise.all([
     getCreatorMetrics(),
     listCreatorApps(creator.id),
     listCreatorInstalls(creator.id),
     listCreatorPayouts(creator.id),
+    listCreatorPurchases(creator.id),
   ]);
 
   return NextResponse.json({
@@ -33,5 +35,6 @@ export async function GET() {
     apps,
     installs,
     payouts,
+    purchases,
   });
 }

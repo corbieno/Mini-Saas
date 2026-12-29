@@ -2,11 +2,12 @@
 
 | Table | Purpose | Key columns |
 | --- | --- | --- |
-| `creators` | Registered sellers | `id`, `user_id` (→ `auth.users`), `workspace_name`, `contact_email`, `status`, `country`, `stripe_account_id`, `charges_enabled`, `payouts_enabled`, `details_submitted`, `created_at` |
-| `apps` | Marketplace listings | `id`, `creator_id`, `title`, `slug`, `category`, `summary`, `description`, `pricing_model`, `price`, `status`, `featured`, `tags`, `cover_image_path`, `gallery_image_paths`, `built_with`, `no_ai`, `source_kind`, `repository_url`, `license`, `hosting_model`, `created_at` |
-| `installs` | Buyer subscriptions/install events | `id`, `app_id`, `buyer_company`, `buyer_email`, `plan`, `status`, `renewal_date` |
+| `creators` | Registered sellers | `id`, `user_id` (→ `auth.users`), `workspace_name`, `contact_email`, `status`, `country`, `stripe_account_id`, `charges_enabled`, `payouts_enabled`, `transfers_enabled`, `details_submitted`, `created_at` |
+| `apps` | Marketplace listings | `id`, `creator_id`, `title`, `slug`, `category`, `summary`, `description`, `pricing_model`, `price`, `fee_plan`, `status`, `featured`, `tags`, `cover_image_path`, `gallery_image_paths`, `built_with`, `no_ai`, `source_kind`, `repository_url`, `license`, `hosting_model`, `created_at` |
+| `purchases` | Buyer payments recorded from Stripe webhooks | `id`, `buyer_user_id`, `app_id`, `creator_id`, `pricing_model`, `fee_plan`, `status`, `amount_cents`, `platform_fee_cents`, `processing_fee_cents`, `creator_amount_cents`, Stripe ids |
+| `installs` | Legacy seed/demo buyer rows. Dashboard metrics now read `purchases`. | `id`, `app_id`, `buyer_company`, `buyer_email`, `plan`, `status`, `renewal_date` |
 | `payouts` | Ledger of creator payouts | `id`, `creator_id`, `amount`, `currency`, `payout_date`, `stripe_transfer_id` |
-| `webhook_events` | Stripe webhook log (idempotent by Stripe event id) | `id` (Stripe event id), `event_type`, `payload`, `processed` |
+| `webhook_events` | Stripe webhook log. Retries reprocess rows that are not `processed`. | `id` (Stripe event id), `event_type`, `payload`, `processed`, `attempt_count`, `last_error` |
 
 Creator `status` values: `pending` (no Connect account), `onboarding` (Account Link in progress), `active` (charges enabled), `approved` (seed/demo storefronts).
 
@@ -26,8 +27,10 @@ Indexes on `apps.slug`, `apps.status`, `apps.category`, `installs.status`, `payo
 
 ## RLS (summary)
 - **Public / anon**: read `apps` with status `approved` or `published`; read `creators` with status `approved` or `active`.
-- **Authenticated creators**: full read/write on their own `creators` row and `apps`; read `installs` for their apps and their own `payouts`.
+- **Authenticated creators**: update only `workspace_name`, `contact_email`, and `country` on their `creators` row; full read/write on their `apps`; read sales of their apps and their own `payouts`.
+- **Buyers**: read their own `purchases`.
 - **`webhook_events`**: no anon/authenticated policies (service role only).
+- Creators cannot change `stripe_account_id`, charges/payouts/transfers flags, or approval `status` through the Data API.
 - New auth users get a `creators` row via `handle_new_user`.
 
 ## API Surface
@@ -38,5 +41,8 @@ Indexes on `apps.slug`, `apps.status`, `apps.category`, `installs.status`, `payo
 - `DELETE /api/apps/:id/images` – delete an upload that is not currently saved on the listing
 - `GET /api/creator/metrics` – dashboard stats via `creator_metrics()` RPC plus apps/installs/payouts
 - `GET /api/creator/onboarding` – current creator + live Stripe account sync
-- `POST /api/creator/onboarding` – save studio details and/or create a Stripe Connect Express Account Link
-- `POST /api/stripe/webhook` – verify signatures, persist events, update Connect status
+- `POST /api/creator/onboarding` – save studio details and/or create an Accounts v2 recipient Account Link
+- `POST /api/checkout` – start hosted Checkout or record a free listing; price and fee plan come from the database
+- `POST /api/purchases/:id/portal` – Stripe Customer Portal for subscription manage/cancel
+- `POST /api/stripe/webhook` – platform events: checkout, invoices, subscriptions, refunds, disputes, v2 account events
+- `POST /api/stripe/connect-webhook` – connected-account events: `account.updated`, `capability.updated`, deauthorization

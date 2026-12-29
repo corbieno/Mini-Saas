@@ -1,95 +1,52 @@
 import { NextResponse } from "next/server";
-import type Stripe from "stripe";
-import { createSupabaseAdminClient, isSupabaseAdminConfigured } from "@/lib/supabase/admin";
-import { getStripeClient } from "@/lib/stripe";
-import { clearCreatorStripeAccount, syncCreatorFromStripeAccount } from "@/lib/data/stripe-connect";
+import { isSupabaseAdminConfigured } from "@/lib/supabase/admin";
+import { isStripeConfigured } from "@/lib/env";
+import {
+  handlePlatformStripeEvent,
+  ingestStripeWebhook,
+  processVerifiedStripeEvent,
+} from "@/lib/stripe-webhook";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-async function recordEvent(event: Stripe.Event) {
-  const admin = createSupabaseAdminClient();
-  const { error } = await admin.from("webhook_events").insert({
-    id: event.id,
-    event_type: event.type,
-    payload: event as unknown as Record<string, unknown>,
-    processed: false,
-  });
-
-  if (error?.code === "23505") {
-    return { duplicate: true };
-  }
-
-  if (error) {
-    throw error;
-  }
-
-  return { duplicate: false };
-}
-
-async function markProcessed(eventId: string) {
-  const admin = createSupabaseAdminClient();
-  await admin.from("webhook_events").update({ processed: true }).eq("id", eventId);
-}
-
-async function handleStripeEvent(event: Stripe.Event) {
-  switch (event.type) {
-    case "account.updated": {
-      await syncCreatorFromStripeAccount(event.data.object as Stripe.Account);
-      break;
-    }
-    case "capability.updated": {
-      const capability = event.data.object as Stripe.Capability;
-      if (capability.account) {
-        const accountId = typeof capability.account === "string" ? capability.account : capability.account.id;
-        const account = await getStripeClient().accounts.retrieve(accountId);
-        await syncCreatorFromStripeAccount(account);
-      }
-      break;
-    }
-    case "account.application.deauthorized": {
-      const accountId = event.account;
-      if (accountId) {
-        await clearCreatorStripeAccount(accountId);
-      }
-      break;
-    }
-    default:
-      break;
-  }
-}
-
 export async function POST(request: Request) {
   const signature = request.headers.get("stripe-signature");
-  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  const secrets = [process.env.STRIPE_WEBHOOK_SECRET, process.env.STRIPE_CONNECT_WEBHOOK_SECRET].filter(
+    (value): value is string => Boolean(value),
+  );
 
-  if (!signature || !webhookSecret) {
-    return NextResponse.json({ error: "Missing Stripe webhook setup" }, { status: 400 });
+  if (!signature || secrets.length === 0) {
+    return NextResponse.json({ error: "Payments aren't available yet." }, { status: 503 });
   }
 
-  if (!isSupabaseAdminConfigured()) {
-    return NextResponse.json({ error: "Supabase admin client is not configured" }, { status: 503 });
+  if (!isStripeConfigured() || !isSupabaseAdminConfigured()) {
+    return NextResponse.json({ error: "Payments aren't available yet." }, { status: 503 });
   }
 
   const body = await request.text();
 
-  let event: Stripe.Event;
+  let verified: Awaited<ReturnType<typeof ingestStripeWebhook>>;
   try {
-    event = getStripeClient().webhooks.constructEvent(body, signature, webhookSecret);
-  } catch (error) {
-    console.error("Webhook signature error", error);
+    verified = await ingestStripeWebhook({
+      rawBody: body,
+      signature,
+      secrets,
+      scope: "platform",
+    });
+  } catch {
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
-  try {
-    const recorded = await recordEvent(event);
-    if (recorded.duplicate) {
-      return NextResponse.json({ received: true, duplicate: true });
-    }
+  const event = verified.event;
+  const eventId = event.id;
+  const eventType = event.type;
 
-    await handleStripeEvent(event);
-    await markProcessed(event.id);
-    return NextResponse.json({ received: true, type: event.type });
+  try {
+    const result = await processVerifiedStripeEvent({ id: eventId, type: eventType }, event, async () => {
+      await handlePlatformStripeEvent(event);
+    });
+    return NextResponse.json({ received: true, duplicate: result.duplicate, type: eventType });
   } catch (error) {
     console.error("Webhook processing error", error);
     return NextResponse.json({ error: "Webhook handler failed" }, { status: 500 });

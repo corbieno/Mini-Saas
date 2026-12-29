@@ -6,6 +6,7 @@ import {
   normalizeListingImageUpdate,
   readListingWrite,
 } from "@/lib/listing-images";
+import { readFeePlanWrite } from "@/lib/fee-plan";
 import { isMissingListingPlatformColumn, readListingPlatformWrite } from "@/lib/listing-platform";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -48,6 +49,13 @@ export async function PATCH(request: Request, context: RouteContext) {
   };
   if (typeof body.pricing_model === "string") {
     update.pricing_model = body.pricing_model || "subscription";
+  }
+  if (Object.prototype.hasOwnProperty.call(body, "fee_plan")) {
+    const feePlan = readFeePlanWrite(body.fee_plan);
+    if (!feePlan.ok) {
+      return NextResponse.json({ error: feePlan.error }, { status: 400 });
+    }
+    update.fee_plan = feePlan.feePlan;
   }
   if (platform?.ok) {
     update.built_with = platform.value.built_with;
@@ -95,6 +103,12 @@ export async function PATCH(request: Request, context: RouteContext) {
 
   const returning = hasCover || hasGallery ? "id, title, slug, cover_image_path, gallery_image_paths" : "id, title, slug";
   let { data, error } = await owned.supabase.from("apps").update(update).eq("id", id).select(returning).single();
+
+  if (error && /fee_plan/i.test(error.message)) {
+    const fallback = { ...update };
+    delete fallback.fee_plan;
+    ({ data, error } = await owned.supabase.from("apps").update(fallback).eq("id", id).select(returning).single());
+  }
 
   if (error && platform?.ok && isMissingListingPlatformColumn(error.message)) {
     const fallback = { ...update };

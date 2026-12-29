@@ -1,10 +1,10 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MarketplaceAppCard } from "@/components/marketplace/app-card";
 import { ListingGallery } from "@/components/marketplace/listing-image";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { CreatorMark } from "@/components/marketplace/creator-mark";
+import { ListingAdSlot } from "@/components/marketplace/ad-slot";
+import { ListingPurchasePanel } from "@/components/marketplace/listing-purchase-panel";
 import { getAppBySlug, listApps } from "@/lib/data/apps";
 import { displayCoverUrl } from "@/lib/sample-listings";
 import { formatAppPrice } from "@/lib/format";
@@ -51,15 +51,9 @@ export default async function MarketplaceAppDetailPage({
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-border bg-muted/40 p-6">
-        <div>
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">Starting at</p>
-          <p className="text-3xl font-semibold text-foreground">{formatAppPrice(app.price, app.pricing_model)}</p>
-        </div>
-        <Button size="lg" asChild>
-          <Link href="/login">Get this app</Link>
-        </Button>
-      </div>
+      <ListingPurchasePanel listing={app} />
+
+      <ListingAdSlot feePlan={app.fee_plan} />
 
       <ListingGallery title={app.title} coverUrl={displayCoverUrl(app)} gallery={app.gallery_images} />
 
