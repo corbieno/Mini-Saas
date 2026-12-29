@@ -1,4 +1,10 @@
 import { LISTING_IMAGES_BUCKET, isMissingListingImageColumn } from "@/lib/listing-images";
+import {
+  isHostingModel,
+  isMissingListingPlatformColumn,
+  isSourceKind,
+  resolveBuiltWith,
+} from "@/lib/listing-platform";
 import { filterSampleListings, sampleListingBySlug } from "@/lib/sample-listings";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isMarketplaceProvider, PUBLIC_APP_STATUSES, type MarketplaceApp } from "@/lib/types";
@@ -21,6 +27,12 @@ type AppRow = {
   creator_id: string | null;
   cover_image_path?: string | null;
   gallery_image_paths?: string[] | null;
+  built_with?: string[] | null;
+  no_ai?: boolean | null;
+  source_kind?: string | null;
+  repository_url?: string | null;
+  license?: string | null;
+  hosting_model?: string | null;
   creators: CreatorJoin;
 };
 
@@ -41,10 +53,30 @@ const APP_SELECT_LEGACY = `
   creators ( workspace_name )
 `;
 
-const APP_SELECT = `
+const APP_SELECT_IMAGES = `
   ${APP_SELECT_LEGACY},
   cover_image_path,
   gallery_image_paths
+`;
+
+const APP_SELECT_PLATFORM = `
+  ${APP_SELECT_LEGACY},
+  built_with,
+  no_ai,
+  source_kind,
+  repository_url,
+  license,
+  hosting_model
+`;
+
+const APP_SELECT = `
+  ${APP_SELECT_IMAGES},
+  built_with,
+  no_ai,
+  source_kind,
+  repository_url,
+  license,
+  hosting_model
 `;
 
 const SIGNED_URL_TTL_SECONDS = 60 * 60;
@@ -55,6 +87,22 @@ function sanitizeSearchTerm(value: string) {
 }
 
 function marketplaceSearchOrFilter(rawQuery: string) {
+  const search = sanitizeSearchTerm(rawQuery);
+  if (!search) {
+    return null;
+  }
+  const quotedTag = `"${search.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+  return [
+    `title.ilike.%${search}%`,
+    `summary.ilike.%${search}%`,
+    `category.ilike.%${search}%`,
+    `tags.cs.{${quotedTag}}`,
+    `built_with.cs.{${quotedTag}}`,
+    `license.ilike.%${search}%`,
+  ].join(",");
+}
+
+function marketplaceSearchOrFilterLegacy(rawQuery: string) {
   const search = sanitizeSearchTerm(rawQuery);
   if (!search) {
     return null;
@@ -97,18 +145,48 @@ export function mapAppRow(row: AppRow): MarketplaceApp {
     gallery_images: (row.gallery_image_paths ?? [])
       .filter((path): path is string => typeof path === "string" && path.length > 0)
       .map((path) => ({ path, url: null })),
+    built_with: resolveBuiltWith({
+      built_with: row.built_with,
+      no_ai: row.no_ai,
+      tags: row.tags,
+    }),
+    no_ai: Boolean(row.no_ai),
+    source_kind: row.source_kind && isSourceKind(row.source_kind) ? row.source_kind : null,
+    repository_url: row.repository_url ?? null,
+    license: row.license ?? null,
+    hosting_model: row.hosting_model && isHostingModel(row.hosting_model) ? row.hosting_model : null,
   };
 }
 
 type AppQuery = PromiseLike<{ data: unknown; error: { message: string } | null }>;
 
+function missingSelectKind(message: string) {
+  const images = isMissingListingImageColumn(message);
+  const platform = isMissingListingPlatformColumn(message);
+  if (images && platform) return "both" as const;
+  if (images) return "images" as const;
+  if (platform) return "platform" as const;
+  return null;
+}
+
 async function selectApps(run: (select: string) => AppQuery) {
-  const first = await run(APP_SELECT);
-  if (first.error && isMissingListingImageColumn(first.error.message)) {
-    console.warn("Listing image columns are missing. Apply supabase/migrations/20261110153000_listing_images.sql.");
-    return run(APP_SELECT_LEGACY);
+  const attempts = [APP_SELECT, APP_SELECT_IMAGES, APP_SELECT_PLATFORM, APP_SELECT_LEGACY];
+  let last: Awaited<AppQuery> | null = null;
+
+  for (const select of attempts) {
+    const result = await run(select);
+    last = result;
+    if (!result.error) return result;
+    if (!missingSelectKind(result.error.message)) return result;
+    if (isMissingListingImageColumn(result.error.message)) {
+      console.warn("Listing image columns are missing. Apply supabase/migrations/20261110153000_listing_images.sql.");
+    }
+    if (isMissingListingPlatformColumn(result.error.message)) {
+      console.warn("Listing platform columns are missing. Apply supabase/migrations/20261229180000_listing_platforms.sql.");
+    }
   }
-  return first;
+
+  return last ?? { data: null, error: { message: "Failed to list apps" } };
 }
 
 async function attachListingImageUrls(
@@ -155,6 +233,9 @@ async function attachListingImageUrls(
 export type ListAppsFilters = {
   query?: string;
   category?: string;
+  builtWith?: string;
+  openSource?: boolean;
+  selfHosted?: boolean;
   featured?: boolean;
   status?: string;
 };
@@ -178,17 +259,45 @@ export async function listApps(filters: ListAppsFilters = {}): Promise<Marketpla
     }
 
     const category = filters.category?.trim();
-    if (category && category !== "All") {
-      if (isMarketplaceProvider(category)) {
-        query = query.contains("tags", [category]);
+    const builtWith = filters.builtWith?.trim() || (category && isMarketplaceProvider(category) ? category : "");
+    if (category && category !== "All" && !isMarketplaceProvider(category)) {
+      query = query.eq("category", category);
+    }
+
+    if (builtWith) {
+      const quoted = `"${builtWith.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+      const tagClauses = [`tags.cs.{${quoted}}`];
+      if (builtWith === "OpenAI") {
+        tagClauses.push(`tags.cs.{"GPT"}`, `tags.cs.{"ChatGPT"}`);
+      }
+      if (select.includes("built_with")) {
+        query = query.or([`built_with.cs.{${quoted}}`, ...tagClauses].join(","));
       } else {
-        query = query.eq("category", category);
+        query = query.or(tagClauses.join(","));
+      }
+    }
+
+    if (filters.openSource) {
+      if (!select.includes("source_kind")) {
+        query = query.eq("id", "00000000-0000-4000-8000-000000000000");
+      } else {
+        query = query.in("source_kind", ["open_source", "open_weight"]);
+      }
+    }
+
+    if (filters.selfHosted) {
+      if (!select.includes("hosting_model")) {
+        query = query.eq("id", "00000000-0000-4000-8000-000000000000");
+      } else {
+        query = query.in("hosting_model", ["self_hosted", "both"]);
       }
     }
 
     const search = filters.query?.trim();
     if (search) {
-      const clause = marketplaceSearchOrFilter(search);
+      const clause = select.includes("built_with")
+        ? marketplaceSearchOrFilter(search)
+        : marketplaceSearchOrFilterLegacy(search);
       if (clause) {
         query = query.or(clause);
       }

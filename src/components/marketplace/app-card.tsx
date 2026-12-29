@@ -4,6 +4,13 @@ import { ListingImage } from "@/components/marketplace/listing-image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  hostingModelLabel,
+  sourceKindLabel,
+  visibleListingTags,
+  type HostingModel,
+  type SourceKind,
+} from "@/lib/listing-platform";
 import { cn } from "@/lib/utils";
 
 export interface MarketplaceAppCardProps {
@@ -16,6 +23,10 @@ export interface MarketplaceAppCardProps {
   tags?: string[];
   imageUrl?: string | null;
   showImage?: boolean;
+  builtWith?: string[];
+  noAi?: boolean;
+  sourceKind?: SourceKind | null;
+  hostingModel?: HostingModel | null;
 }
 
 export function MarketplaceAppCard({
@@ -28,8 +39,16 @@ export function MarketplaceAppCard({
   tags = [],
   imageUrl = null,
   showImage = false,
+  builtWith = [],
+  noAi = false,
+  sourceKind = null,
+  hostingModel = null,
 }: MarketplaceAppCardProps) {
   const showFrame = showImage || Boolean(imageUrl);
+  const extraTags = visibleListingTags(tags, builtWith);
+  const sourceLabel = sourceKindLabel(sourceKind);
+  const hostingLabel = hostingModelLabel(hostingModel);
+  const builtWithLabel = noAi ? "No AI" : builtWith.slice(0, 3).join(" · ");
   return (
     <Card className={cn("flex h-full flex-col border-slate-200", showFrame && "pt-0")}>
       {showFrame ? (
@@ -50,11 +69,16 @@ export function MarketplaceAppCard({
         </div>
         <CardTitle className="text-xl font-semibold text-slate-900">{title}</CardTitle>
         <p className="text-sm text-slate-600">{description}</p>
+        {builtWithLabel || sourceLabel || hostingLabel ? (
+          <p className="text-xs text-muted-foreground">
+            {[builtWithLabel, sourceLabel, hostingLabel].filter(Boolean).join(" · ")}
+          </p>
+        ) : null}
       </CardHeader>
       <CardContent className="mt-auto space-y-4">
-        {tags.length > 0 ? (
+        {extraTags.length > 0 ? (
           <div className="flex flex-wrap gap-2">
-            {tags.map((tag) => (
+            {extraTags.map((tag) => (
               <Badge key={tag} variant="secondary">
                 {tag}
               </Badge>

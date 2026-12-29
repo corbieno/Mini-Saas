@@ -129,7 +129,7 @@ export default async function CreatorDashboardPage() {
           <CardContent className="space-y-3">
             {apps.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center text-sm text-slate-600">
-                You have not listed an app yet. Publish one to appear on the marketplace.
+                You have not listed an app yet. Publish a product built on any platform to appear on the marketplace.
               </div>
             ) : (
               apps.map((app) => (

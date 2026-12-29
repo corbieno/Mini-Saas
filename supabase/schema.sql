@@ -39,6 +39,12 @@ create table if not exists public.apps (
   tags text[] not null default '{}',
   cover_image_path text,
   gallery_image_paths text[] not null default '{}',
+  built_with text[] not null default '{}',
+  no_ai boolean not null default false,
+  source_kind text,
+  repository_url text,
+  license text,
+  hosting_model text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -83,6 +89,12 @@ alter table public.apps add column if not exists tags text[] not null default '{
 alter table public.apps add column if not exists updated_at timestamptz not null default now();
 alter table public.apps add column if not exists cover_image_path text;
 alter table public.apps add column if not exists gallery_image_paths text[] not null default '{}';
+alter table public.apps add column if not exists built_with text[] not null default '{}';
+alter table public.apps add column if not exists no_ai boolean not null default false;
+alter table public.apps add column if not exists source_kind text;
+alter table public.apps add column if not exists repository_url text;
+alter table public.apps add column if not exists license text;
+alter table public.apps add column if not exists hosting_model text;
 
 do $$
 begin
@@ -108,6 +120,9 @@ create index if not exists apps_slug_idx on public.apps (slug);
 create index if not exists apps_status_idx on public.apps (status);
 create index if not exists apps_category_idx on public.apps (category);
 create index if not exists apps_creator_id_idx on public.apps (creator_id);
+create index if not exists apps_built_with_idx on public.apps using gin (built_with);
+create index if not exists apps_source_kind_idx on public.apps (source_kind);
+create index if not exists apps_hosting_model_idx on public.apps (hosting_model);
 create index if not exists installs_status_idx on public.installs (status);
 create index if not exists installs_app_id_idx on public.installs (app_id);
 create index if not exists payouts_payout_date_idx on public.payouts (payout_date);
@@ -320,6 +335,57 @@ create policy "Creators can delete their apps"
   on public.apps for delete
   to authenticated
   using (creator_id in (select id from public.creators where user_id = auth.uid()));
+
+-- Built-with platforms and optional source details. Same statements as
+-- supabase/migrations/20261229180000_listing_platforms.sql (safe to re-run).
+comment on column public.apps.built_with is
+  'Platforms this listing is built with. Empty when unspecified or no_ai. Independent of category and tags.';
+comment on column public.apps.no_ai is
+  'True when the creator marked the listing as using no AI platform.';
+comment on column public.apps.source_kind is
+  'open_source, open_weight, or null when unspecified / closed. Open-weight is not the same as open source.';
+comment on column public.apps.repository_url is
+  'Optional public http(s) repository URL. Listing metadata only; not a payment-gated download.';
+comment on column public.apps.license is
+  'Optional license label, for example MIT or Apache-2.0.';
+comment on column public.apps.hosting_model is
+  'hosted (creator), self_hosted (buyer), both, or null when unspecified.';
+
+alter table public.apps drop constraint if exists apps_built_with_limit;
+alter table public.apps
+  add constraint apps_built_with_limit
+  check (cardinality(built_with) <= 12);
+
+alter table public.apps drop constraint if exists apps_no_ai_built_with;
+alter table public.apps
+  add constraint apps_no_ai_built_with
+  check (not no_ai or cardinality(built_with) = 0);
+
+alter table public.apps drop constraint if exists apps_source_kind_check;
+alter table public.apps
+  add constraint apps_source_kind_check
+  check (source_kind is null or source_kind in ('open_source', 'open_weight'));
+
+alter table public.apps drop constraint if exists apps_hosting_model_check;
+alter table public.apps
+  add constraint apps_hosting_model_check
+  check (hosting_model is null or hosting_model in ('hosted', 'self_hosted', 'both'));
+
+alter table public.apps drop constraint if exists apps_repository_url_http;
+alter table public.apps
+  add constraint apps_repository_url_http
+  check (
+    repository_url is null
+    or (
+      char_length(repository_url) <= 500
+      and repository_url ~* '^https?://[^[:space:]]+$'
+    )
+  );
+
+alter table public.apps drop constraint if exists apps_license_length;
+alter table public.apps
+  add constraint apps_license_length
+  check (license is null or char_length(license) <= 80);
 
 -- Listing images. Same statements as
 -- supabase/migrations/20261110153000_listing_images.sql (safe to re-run).

@@ -1,3 +1,9 @@
+import {
+  inferBuiltWithFromTags,
+  isOpenSourceListing,
+  isSelfHostedListing,
+  listingMatchesBuiltWith,
+} from "./listing-platform.ts";
 import { isMarketplaceProvider, PUBLIC_APP_STATUSES, type MarketplaceApp } from "./types.ts";
 
 export type SampleListing = MarketplaceApp;
@@ -19,6 +25,9 @@ const SAMPLE_COVERS: Record<string, string> = {
   "assistants-switchboard": "/samples/covers/assistants-switchboard.svg",
   "gpt-workflow-kit": "/samples/covers/gpt-workflow-kit.svg",
   threadsmith: "/samples/covers/threadsmith.svg",
+  "local-llama-desk": "/samples/covers/local-llama-desk.svg",
+  "flowise-ops-pack": "/samples/covers/flowise-ops-pack.svg",
+  "ledger-clerk": "/samples/covers/ledger-clerk.svg",
 };
 
 const CATEGORY_COVERS: Record<string, string> = {
@@ -45,7 +54,32 @@ const SPARE_LOGOS = [
   "/samples/logos/lumen-yard.svg",
 ];
 
-function listing(partial: Omit<SampleListing, "currency" | "status" | "cover_image_path" | "cover_image_url" | "gallery_images" | "pricing_model"> & { pricing_model?: string }): SampleListing {
+function listing(
+  partial: Omit<
+    SampleListing,
+    | "currency"
+    | "status"
+    | "cover_image_path"
+    | "cover_image_url"
+    | "gallery_images"
+    | "pricing_model"
+    | "built_with"
+    | "no_ai"
+    | "source_kind"
+    | "repository_url"
+    | "license"
+    | "hosting_model"
+  > & {
+    pricing_model?: string;
+    built_with?: string[];
+    no_ai?: boolean;
+    source_kind?: SampleListing["source_kind"];
+    repository_url?: string | null;
+    license?: string | null;
+    hosting_model?: SampleListing["hosting_model"];
+  },
+): SampleListing {
+  const noAi = Boolean(partial.no_ai);
   return {
     currency: "usd",
     status: "approved",
@@ -54,6 +88,12 @@ function listing(partial: Omit<SampleListing, "currency" | "status" | "cover_ima
     cover_image_url: null,
     gallery_images: [],
     ...partial,
+    no_ai: noAi,
+    built_with: noAi ? [] : (partial.built_with ?? inferBuiltWithFromTags(partial.tags)),
+    source_kind: partial.source_kind ?? null,
+    repository_url: partial.repository_url ?? null,
+    license: partial.license ?? null,
+    hosting_model: partial.hosting_model ?? null,
   };
 }
 
@@ -267,6 +307,57 @@ export const SAMPLE_LISTINGS: SampleListing[] = [
     creator_id: "00000000-0000-4000-8000-000000000007",
     creator_name: "Prompt Foundry",
   }),
+  listing({
+    id: "10000000-0000-4000-8000-000000000016",
+    title: "Local Llama Desk",
+    slug: "local-llama-desk",
+    category: "Inbox",
+    summary: "Self-hosted inbox helper that runs Llama through Ollama on the buyer's machine.",
+    description: "Install the desk, point it at a local Ollama runtime, and keep drafts on hardware you control.",
+    price: 19,
+    featured: true,
+    tags: ["Inbox", "Local"],
+    creator_id: "00000000-0000-4000-8000-000000000008",
+    creator_name: "Open Bench",
+    built_with: ["Llama", "Ollama"],
+    source_kind: "open_weight",
+    repository_url: "https://github.com/example/local-llama-desk",
+    license: "Llama 3 Community License",
+    hosting_model: "self_hosted",
+  }),
+  listing({
+    id: "10000000-0000-4000-8000-000000000017",
+    title: "Flowise Ops Pack",
+    slug: "flowise-ops-pack",
+    category: "Operations",
+    summary: "Open source n8n and Flowise recipes for ops teams that want to host the workflows themselves.",
+    description: "Import the recipes into Flowise or n8n, or use the hosted workspace. A paid plan covers hosted runs.",
+    price: 15,
+    featured: true,
+    tags: ["Runbooks"],
+    creator_id: "00000000-0000-4000-8000-000000000008",
+    creator_name: "Open Bench",
+    built_with: ["Flowise", "n8n"],
+    source_kind: "open_source",
+    repository_url: "https://github.com/example/flowise-ops-pack",
+    license: "Apache-2.0",
+    hosting_model: "both",
+  }),
+  listing({
+    id: "10000000-0000-4000-8000-000000000018",
+    title: "Ledger Clerk",
+    slug: "ledger-clerk",
+    category: "Finance",
+    summary: "Spreadsheet-style close checklist with no model calls.",
+    description: "Assign owners, collect receipts, and export a close pack. This listing is marked No AI.",
+    price: 12,
+    featured: false,
+    tags: ["Close", "Checklist"],
+    creator_id: "00000000-0000-4000-8000-000000000008",
+    creator_name: "Open Bench",
+    no_ai: true,
+    hosting_model: "hosted",
+  }),
 ];
 
 export function sampleCoverFor(slug: string, category: string) {
@@ -302,9 +393,20 @@ export function sampleLogoFor(name: string | null | undefined) {
   return SPARE_LOGOS[hash] ?? null;
 }
 
-export function filterSampleListings(filters: { query?: string; category?: string; featured?: boolean; status?: string } = {}) {
+export function filterSampleListings(
+  filters: {
+    query?: string;
+    category?: string;
+    builtWith?: string;
+    openSource?: boolean;
+    selfHosted?: boolean;
+    featured?: boolean;
+    status?: string;
+  } = {},
+) {
   const status = filters.status?.trim();
   const category = filters.category?.trim();
+  const builtWith = filters.builtWith?.trim() || (category && isMarketplaceProvider(category) ? category : "");
   const search = filters.query?.trim().toLowerCase() ?? "";
 
   return SAMPLE_LISTINGS.filter((app) => {
@@ -314,15 +416,24 @@ export function filterSampleListings(filters: { query?: string; category?: strin
       return false;
     }
     if (filters.featured && !app.featured) return false;
-    if (category && category !== "All") {
-      if (isMarketplaceProvider(category)) {
-        if (!app.tags.includes(category)) return false;
-      } else if (app.category !== category) {
-        return false;
-      }
+    if (category && category !== "All" && !isMarketplaceProvider(category) && app.category !== category) {
+      return false;
     }
+    if (builtWith && !listingMatchesBuiltWith(app, builtWith)) return false;
+    if (filters.openSource && !isOpenSourceListing(app.source_kind)) return false;
+    if (filters.selfHosted && !isSelfHostedListing(app.hosting_model)) return false;
     if (!search) return true;
-    const haystack = [app.title, app.summary ?? "", app.category, app.creator_name ?? "", ...app.tags].join(" ").toLowerCase();
+    const haystack = [
+      app.title,
+      app.summary ?? "",
+      app.category,
+      app.creator_name ?? "",
+      app.license ?? "",
+      ...app.tags,
+      ...app.built_with,
+    ]
+      .join(" ")
+      .toLowerCase();
     return haystack.includes(search);
   }).sort((a, b) => Number(b.featured) - Number(a.featured));
 }

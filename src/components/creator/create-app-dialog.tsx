@@ -3,12 +3,18 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ListingImageEditor, type DraftListingImage } from "@/components/creator/listing-image-editor";
+import {
+  EMPTY_PLATFORM_DRAFT,
+  ListingPlatformFields,
+  type ListingPlatformDraft,
+} from "@/components/creator/listing-platform-fields";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { slugify } from "@/lib/format";
+import { listingPlatformWriteFromForm } from "@/lib/listing-platform";
 import { APP_CATEGORIES, type MarketplaceApp } from "@/lib/types";
 
 type ListingEditorDialogProps = {
@@ -48,6 +54,7 @@ function ListingEditorDialog({ mode, app }: ListingEditorDialogProps) {
   const [pricingModel, setPricingModel] = useState("subscription");
   const [cover, setCover] = useState<DraftListingImage | null>(null);
   const [gallery, setGallery] = useState<DraftListingImage[]>([]);
+  const [platform, setPlatform] = useState<ListingPlatformDraft>(EMPTY_PLATFORM_DRAFT);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [slugTouched, setSlugTouched] = useState(false);
@@ -91,6 +98,14 @@ function ListingEditorDialog({ mode, app }: ListingEditorDialogProps) {
     setSummary(app?.summary ?? "");
     setPrice(app ? (app.price == null ? "" : String(app.price)) : "29");
     setPricingModel(app?.pricing_model ?? "subscription");
+    setPlatform({
+      builtWith: app?.built_with ?? [],
+      noAi: Boolean(app?.no_ai),
+      sourceKind: app?.source_kind ?? "",
+      repositoryUrl: app?.repository_url ?? "",
+      license: app?.license ?? "",
+      hostingModel: app?.hosting_model ?? "",
+    });
     setSlugTouched(mode === "edit");
     setCover(
       app?.cover_image_path
@@ -138,6 +153,13 @@ function ListingEditorDialog({ mode, app }: ListingEditorDialogProps) {
     setError(null);
     setPending(true);
 
+    const platformWrite = listingPlatformWriteFromForm(platform);
+    if (!platformWrite.ok) {
+      setError(platformWrite.error);
+      setPending(false);
+      return;
+    }
+
     const fields = {
       title,
       slug: slug || slugify(title),
@@ -145,6 +167,12 @@ function ListingEditorDialog({ mode, app }: ListingEditorDialogProps) {
       summary,
       price: price === "" ? null : Number(price),
       pricing_model: pricingModel,
+      built_with: platformWrite.value.built_with,
+      no_ai: platformWrite.value.no_ai,
+      source_kind: platformWrite.value.source_kind,
+      repository_url: platformWrite.value.repository_url,
+      license: platformWrite.value.license,
+      hosting_model: platformWrite.value.hosting_model,
     };
 
     try {
@@ -229,7 +257,7 @@ function ListingEditorDialog({ mode, app }: ListingEditorDialogProps) {
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{mode === "create" ? "List a Mini SaaS app" : "Edit listing"}</DialogTitle>
         </DialogHeader>
@@ -295,6 +323,12 @@ function ListingEditorDialog({ mode, app }: ListingEditorDialogProps) {
               placeholder="What this automation does for buyers"
             />
           </div>
+          <ListingPlatformFields
+            idPrefix={baseId}
+            value={platform}
+            disabled={pending}
+            onChange={setPlatform}
+          />
           <ListingImageEditor
             cover={cover}
             gallery={gallery}

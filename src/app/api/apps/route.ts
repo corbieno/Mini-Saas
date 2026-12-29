@@ -3,6 +3,7 @@ import { listApps } from "@/lib/data/apps";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ensureCreatorForUser, getAuthUser } from "@/lib/data/creators";
 import { readListingWrite } from "@/lib/listing-images";
+import { isMissingListingPlatformColumn, readListingPlatformWrite } from "@/lib/listing-platform";
 import { PUBLIC_APP_STATUSES } from "@/lib/types";
 
 export async function GET(request: Request) {
@@ -13,6 +14,9 @@ export async function GET(request: Request) {
   const data = await listApps({
     query: searchParams.get("q") ?? undefined,
     category: searchParams.get("category") ?? undefined,
+    builtWith: searchParams.get("built_with") ?? undefined,
+    openSource: searchParams.get("open_source") === "1" || searchParams.get("open_source") === "true",
+    selfHosted: searchParams.get("self_hosted") === "1" || searchParams.get("self_hosted") === "true",
     featured: featuredParam === "true" || featuredParam === "1",
     status,
   });
@@ -48,6 +52,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: parsed.error }, { status: 400 });
   }
 
+  const platform = readListingPlatformWrite(body);
+  if (!platform.ok) {
+    return NextResponse.json({ error: platform.error }, { status: 400 });
+  }
+
   const { title, slug, category, summary, description, pricingModel, price } = parsed.value;
 
   const requestedStatus = typeof body.status === "string" ? body.status : "draft";
@@ -55,24 +64,42 @@ export async function POST(request: Request) {
     ? requestedStatus
     : "draft";
 
-  const { data, error } = await supabase
+  const insert = {
+    creator_id: creator.id,
+    title,
+    slug,
+    category,
+    summary,
+    description,
+    pricing_model: pricingModel,
+    price,
+    currency: "usd",
+    status,
+    featured: false,
+    tags: Array.isArray(body.tags) ? body.tags.filter((tag): tag is string => typeof tag === "string") : [],
+  };
+
+  let { data, error } = await supabase
     .from("apps")
     .insert({
-      creator_id: creator.id,
-      title,
-      slug,
-      category,
-      summary,
-      description,
-      pricing_model: pricingModel,
-      price,
-      currency: "usd",
-      status,
-      featured: false,
-      tags: Array.isArray(body.tags) ? body.tags.filter((tag): tag is string => typeof tag === "string") : [],
+      ...insert,
+      built_with: platform.value.built_with,
+      no_ai: platform.value.no_ai,
+      source_kind: platform.value.source_kind,
+      repository_url: platform.value.repository_url,
+      license: platform.value.license,
+      hosting_model: platform.value.hosting_model,
     })
     .select("id, title, slug, category, summary, price, status")
     .single();
+
+  if (error && isMissingListingPlatformColumn(error.message)) {
+    ({ data, error } = await supabase
+      .from("apps")
+      .insert(insert)
+      .select("id, title, slug, category, summary, price, status")
+      .single());
+  }
 
   if (error) {
     const conflict = error.code === "23505";

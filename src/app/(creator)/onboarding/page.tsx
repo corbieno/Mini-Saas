@@ -19,7 +19,9 @@ export default async function CreatorOnboardingPage({
       <header className="space-y-2">
         <p className="text-sm uppercase tracking-wide text-slate-500">Creator onboarding</p>
         <h1 className="text-4xl font-semibold text-slate-900">Tell us about your studio</h1>
-        <p className="text-sm text-slate-600">We’ll unlock Stripe Connect after you complete these steps.</p>
+        <p className="text-sm text-muted-foreground">
+          List products built on any platform. We’ll unlock Stripe Connect after you complete these steps.
+        </p>
       </header>
       <OnboardingForm creator={creator} stripeReturn={stripeReturn} />
     </main>

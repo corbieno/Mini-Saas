@@ -6,6 +6,7 @@ import {
   normalizeListingImageUpdate,
   readListingWrite,
 } from "@/lib/listing-images";
+import { isMissingListingPlatformColumn, readListingPlatformWrite } from "@/lib/listing-platform";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -28,6 +29,14 @@ export async function PATCH(request: Request, context: RouteContext) {
     return NextResponse.json({ error: parsed.error }, { status: 400 });
   }
 
+  const hasPlatformFields = ["built_with", "no_ai", "source_kind", "repository_url", "license", "hosting_model"].some(
+    (key) => Object.prototype.hasOwnProperty.call(body, key),
+  );
+  const platform = hasPlatformFields ? readListingPlatformWrite(body) : null;
+  if (platform && !platform.ok) {
+    return NextResponse.json({ error: platform.error }, { status: 400 });
+  }
+
   const hasCover = Object.prototype.hasOwnProperty.call(body, "cover_image_path");
   const hasGallery = Object.prototype.hasOwnProperty.call(body, "gallery_image_paths");
   const update: Record<string, unknown> = {
@@ -39,6 +48,14 @@ export async function PATCH(request: Request, context: RouteContext) {
   };
   if (typeof body.pricing_model === "string") {
     update.pricing_model = body.pricing_model || "subscription";
+  }
+  if (platform?.ok) {
+    update.built_with = platform.value.built_with;
+    update.no_ai = platform.value.no_ai;
+    update.source_kind = platform.value.source_kind;
+    update.repository_url = platform.value.repository_url;
+    update.license = platform.value.license;
+    update.hosting_model = platform.value.hosting_model;
   }
 
   let nextCover = owned.app.cover_image_path;
@@ -77,7 +94,18 @@ export async function PATCH(request: Request, context: RouteContext) {
   }
 
   const returning = hasCover || hasGallery ? "id, title, slug, cover_image_path, gallery_image_paths" : "id, title, slug";
-  const { data, error } = await owned.supabase.from("apps").update(update).eq("id", id).select(returning).single();
+  let { data, error } = await owned.supabase.from("apps").update(update).eq("id", id).select(returning).single();
+
+  if (error && platform?.ok && isMissingListingPlatformColumn(error.message)) {
+    const fallback = { ...update };
+    delete fallback.built_with;
+    delete fallback.no_ai;
+    delete fallback.source_kind;
+    delete fallback.repository_url;
+    delete fallback.license;
+    delete fallback.hosting_model;
+    ({ data, error } = await owned.supabase.from("apps").update(fallback).eq("id", id).select(returning).single());
+  }
 
   if (error) {
     if (isMissingListingImageColumn(error.message)) {
