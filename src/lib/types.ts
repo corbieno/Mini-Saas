@@ -1,4 +1,4 @@
-import { isListingPlatform, LISTING_PLATFORMS } from "@/lib/listing-platform";
+import { isListingPlatform, LISTING_PLATFORMS } from "./listing-platform.ts";
 
 export type CreatorStatus = "pending" | "onboarding" | "active" | "approved";
 
