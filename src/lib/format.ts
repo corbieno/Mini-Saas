@@ -21,6 +21,10 @@ export function formatAppPrice(price: number | string | null | undefined, pricin
     return formatted;
   }
 
+  if (pricingModel === "free" || Number(price) === 0) {
+    return "Free";
+  }
+
   if (pricingModel === "one_time") {
     return formatted;
   }
@@ -35,6 +39,20 @@ export function slugify(value: string) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 60);
+}
+
+export function formatCollaboratorNames(names: string[]) {
+  const unique = [...new Set(names.map((name) => name.trim()).filter(Boolean))];
+  if (unique.length === 0) {
+    return "";
+  }
+  if (unique.length === 1) {
+    return unique[0];
+  }
+  if (unique.length === 2) {
+    return `${unique[0]} and ${unique[1]}`;
+  }
+  return `${unique.slice(0, -1).join(", ")}, and ${unique[unique.length - 1]}`;
 }
 
 export function formatDateLabel(value: string | Date | null | undefined) {

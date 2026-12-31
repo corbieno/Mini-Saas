@@ -363,3 +363,113 @@ values
 on conflict (id) do update
   set amount = excluded.amount,
       payout_date = excluded.payout_date;
+
+-- ---------------------------------------------------------------------------
+-- Built-with + optional source details. Apply
+-- supabase/migrations/20261229180000_listing_platforms.sql first.
+-- Tags and category stay as they are so collaboration matching still works.
+-- ---------------------------------------------------------------------------
+
+update public.apps set built_with = array['Grok'], no_ai = false
+where slug in ('grok-desk-runner', 'timeline-scout', 'fleet-click');
+
+update public.apps set built_with = array['Claude'], no_ai = false
+where slug in ('claude-research-desk', 'longform-hearth', 'claude-code-steward');
+
+update public.apps set built_with = array['OpenAI'], no_ai = false
+where slug in ('assistants-switchboard', 'gpt-workflow-kit', 'threadsmith');
+
+insert into public.creators (id, workspace_name, contact_email, status, country)
+values
+  ('00000000-0000-4000-8000-000000000008', 'Open Bench', 'hello@openbench.test', 'approved', 'US')
+on conflict (id) do update
+  set workspace_name = excluded.workspace_name,
+      contact_email = excluded.contact_email,
+      status = excluded.status,
+      country = excluded.country;
+
+insert into public.apps (
+  id, creator_id, title, slug, category, summary, description,
+  pricing_model, price, currency, status, featured, tags,
+  built_with, no_ai, source_kind, repository_url, license, hosting_model
+)
+values
+  (
+    '10000000-0000-4000-8000-000000000016',
+    '00000000-0000-4000-8000-000000000008',
+    'Local Llama Desk',
+    'local-llama-desk',
+    'Inbox',
+    'Self-hosted inbox helper that runs Llama through Ollama on the buyer''s machine.',
+    'Install the desk, point it at a local Ollama runtime, and keep drafts on hardware you control. Paid support covers setup notes and updates. The public repository is listing metadata; delivery of files or license keys is a separate step.',
+    'subscription',
+    19,
+    'usd',
+    'approved',
+    true,
+    array['Inbox', 'Local'],
+    array['Llama', 'Ollama'],
+    false,
+    'open_weight',
+    'https://github.com/example/local-llama-desk',
+    'Llama 3 Community License',
+    'self_hosted'
+  ),
+  (
+    '10000000-0000-4000-8000-000000000017',
+    '00000000-0000-4000-8000-000000000008',
+    'Flowise Ops Pack',
+    'flowise-ops-pack',
+    'Operations',
+    'Open source n8n and Flowise recipes for ops teams that want to host the workflows themselves.',
+    'Import the recipes into Flowise or n8n, or use the hosted workspace. The repository is public under Apache-2.0. A paid plan covers hosted runs and updates.',
+    'subscription',
+    15,
+    'usd',
+    'approved',
+    true,
+    array['Runbooks'],
+    array['Flowise', 'n8n'],
+    false,
+    'open_source',
+    'https://github.com/example/flowise-ops-pack',
+    'Apache-2.0',
+    'both'
+  ),
+  (
+    '10000000-0000-4000-8000-000000000018',
+    '00000000-0000-4000-8000-000000000008',
+    'Ledger Clerk',
+    'ledger-clerk',
+    'Finance',
+    'Spreadsheet-style close checklist with no model calls.',
+    'Assign owners, collect receipts, and export a close pack. This listing is marked No AI.',
+    'subscription',
+    12,
+    'usd',
+    'approved',
+    false,
+    array['Close', 'Checklist'],
+    array[]::text[],
+    true,
+    null,
+    null,
+    null,
+    'hosted'
+  )
+on conflict (slug) do update
+  set title = excluded.title,
+      category = excluded.category,
+      summary = excluded.summary,
+      description = excluded.description,
+      price = excluded.price,
+      status = excluded.status,
+      featured = excluded.featured,
+      tags = excluded.tags,
+      creator_id = excluded.creator_id,
+      built_with = excluded.built_with,
+      no_ai = excluded.no_ai,
+      source_kind = excluded.source_kind,
+      repository_url = excluded.repository_url,
+      license = excluded.license,
+      hosting_model = excluded.hosting_model;

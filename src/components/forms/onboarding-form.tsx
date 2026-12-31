@@ -23,8 +23,8 @@ function statusCopy(creator: Creator | null) {
   if (!creator?.stripe_account_id) {
     return "Connect Stripe Express to receive payouts.";
   }
-  if (creator.charges_enabled) {
-    return "Stripe is connected and charges are enabled.";
+  if (creator.transfers_enabled || creator.payouts_enabled) {
+    return "Stripe is connected and this studio can receive transfers.";
   }
   if (creator.details_submitted) {
     return "Stripe is reviewing your account. This usually finishes within a few minutes.";
@@ -136,7 +136,7 @@ export function OnboardingForm({
             <Label htmlFor="country">Business country</Label>
             <select
               id="country"
-              className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"
+              className="h-10 w-full rounded-xl border border-input bg-card px-3.5 text-sm text-foreground"
               value={country}
               onChange={(event) => setCountry(event.target.value)}
               disabled={Boolean(creator?.stripe_account_id)}

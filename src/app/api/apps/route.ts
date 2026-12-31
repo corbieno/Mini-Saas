@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { listApps } from "@/lib/data/apps";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ensureCreatorForUser, getAuthUser } from "@/lib/data/creators";
-import { slugify } from "@/lib/format";
-import { PUBLIC_APP_STATUSES } from "@/lib/types";
+import { readListingWrite } from "@/lib/listing-images";
+import { isMissingListingPlatformColumn, readListingPlatformWrite } from "@/lib/listing-platform";
+import { readFeePlanWrite } from "@/lib/fee-plan";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -13,6 +14,9 @@ export async function GET(request: Request) {
   const data = await listApps({
     query: searchParams.get("q") ?? undefined,
     category: searchParams.get("category") ?? undefined,
+    builtWith: searchParams.get("built_with") ?? undefined,
+    openSource: searchParams.get("open_source") === "1" || searchParams.get("open_source") === "true",
+    selfHosted: searchParams.get("self_hosted") === "1" || searchParams.get("self_hosted") === "true",
     featured: featuredParam === "true" || featuredParam === "1",
     status,
   });
@@ -43,45 +47,79 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const title = typeof body.title === "string" ? body.title.trim() : "";
-  const category = typeof body.category === "string" ? body.category.trim() : "";
-  const summary = typeof body.summary === "string" ? body.summary.trim() : "";
-  const description = typeof body.description === "string" ? body.description.trim() : "";
-  const pricingModel = typeof body.pricing_model === "string" ? body.pricing_model : "subscription";
-  const requestedSlug = typeof body.slug === "string" ? slugify(body.slug) : slugify(title);
-  const priceValue = body.price == null || body.price === "" ? null : Number(body.price);
-
-  if (!title || !category || !requestedSlug) {
-    return NextResponse.json({ error: "Title, category, and slug are required" }, { status: 400 });
+  const parsed = readListingWrite(body);
+  if (!parsed.ok) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 });
   }
 
-  if (priceValue != null && Number.isNaN(priceValue)) {
-    return NextResponse.json({ error: "Price must be a number" }, { status: 400 });
+  const platform = readListingPlatformWrite(body);
+  if (!platform.ok) {
+    return NextResponse.json({ error: platform.error }, { status: 400 });
   }
 
-  const requestedStatus = typeof body.status === "string" ? body.status : "draft";
-  const status = PUBLIC_APP_STATUSES.includes(requestedStatus as (typeof PUBLIC_APP_STATUSES)[number])
-    ? requestedStatus
-    : "draft";
+  const feePlan = readFeePlanWrite(body.fee_plan);
+  if (!feePlan.ok) {
+    return NextResponse.json({ error: feePlan.error }, { status: 400 });
+  }
 
-  const { data, error } = await supabase
+  const { title, slug, category, summary, description, pricingModel, price } = parsed.value;
+
+  // New listings start as drafts. Publishing happens after a working delivery method is saved.
+  const status = "draft";
+
+  const insert = {
+    creator_id: creator.id,
+    title,
+    slug,
+    category,
+    summary,
+    description,
+    pricing_model: pricingModel,
+    price,
+    currency: "usd",
+    status,
+    featured: false,
+    tags: Array.isArray(body.tags) ? body.tags.filter((tag): tag is string => typeof tag === "string") : [],
+  };
+
+  let { data, error } = await supabase
     .from("apps")
     .insert({
-      creator_id: creator.id,
-      title,
-      slug: requestedSlug,
-      category,
-      summary: summary || null,
-      description: description || null,
-      pricing_model: pricingModel,
-      price: priceValue,
-      currency: "usd",
-      status,
-      featured: false,
-      tags: Array.isArray(body.tags) ? body.tags.filter((tag): tag is string => typeof tag === "string") : [],
+      ...insert,
+      built_with: platform.value.built_with,
+      no_ai: platform.value.no_ai,
+      source_kind: platform.value.source_kind,
+      repository_url: platform.value.repository_url,
+      license: platform.value.license,
+      hosting_model: platform.value.hosting_model,
+      fee_plan: feePlan.feePlan,
     })
     .select("id, title, slug, category, summary, price, status")
     .single();
+
+  if (error && /fee_plan/i.test(error.message)) {
+    ({ data, error } = await supabase
+      .from("apps")
+      .insert({
+        ...insert,
+        built_with: platform.value.built_with,
+        no_ai: platform.value.no_ai,
+        source_kind: platform.value.source_kind,
+        repository_url: platform.value.repository_url,
+        license: platform.value.license,
+        hosting_model: platform.value.hosting_model,
+      })
+      .select("id, title, slug, category, summary, price, status")
+      .single());
+  }
+
+  if (error && isMissingListingPlatformColumn(error.message)) {
+    ({ data, error } = await supabase
+      .from("apps")
+      .insert(insert)
+      .select("id, title, slug, category, summary, price, status")
+      .single());
+  }
 
   if (error) {
     const conflict = error.code === "23505";
