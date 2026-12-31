@@ -84,6 +84,7 @@ const config = {
       },
       boxShadow: {
         card: "var(--shadow-card)",
+        "card-hover": "var(--shadow-card-hover)",
         soft: "var(--shadow-soft)",
       },
       fontFamily: {

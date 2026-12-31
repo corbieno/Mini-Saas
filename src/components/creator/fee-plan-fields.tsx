@@ -24,7 +24,7 @@ export function FeePlanFields({
   const percent = platformFeePercent;
   const percentFee = cents != null && percent != null ? platformFeeCents(cents, percent) : null;
   const creatorKeep = cents != null && percent != null ? creatorShareCents(cents, percent) : null;
-  const percentLabel = percent != null ? `${percent}% per sale` : "Platform fee";
+  const percentLabel = `${percent ?? 20}% per sale`;
 
   return (
     <div className="space-y-3 rounded-2xl border border-border p-4">

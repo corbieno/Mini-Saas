@@ -58,8 +58,9 @@
     --glow-teal: rgb(46 230 196 / 0.14);
 
     --radius: 1.25rem;
-    --shadow-card: 0 0 28px -18px rgb(46 230 196 / 0.7);
-    --shadow-soft: 0 0 48px -20px rgb(46 230 196 / 0.45), 0 24px 60px -28px rgb(0 0 0 / 0.8);
+    --shadow-card: 0 8px 22px -10px rgb(0 0 0 / 0.62), 0 0 14px -8px rgb(46 230 196 / 0.16);
+    --shadow-card-hover: 0 12px 28px -10px rgb(0 0 0 / 0.72), 0 0 20px -8px rgb(46 230 196 / 0.26);
+    --shadow-soft: 0 18px 40px -12px rgb(0 0 0 / 0.78), 0 0 28px -10px rgb(46 230 196 / 0.22);
 
     /* Role-stable scale: 900 is ink, 50 is a quiet fill, 200 is the box outline. */
     --slate-50: #101614;
@@ -103,8 +104,9 @@
     --sidebar-accent: #12352e;
     --sidebar-accent-foreground: #d8fff6;
     --glow-teal: rgb(46 230 196 / 0.14);
-    --shadow-card: 0 0 28px -18px rgb(46 230 196 / 0.7);
-    --shadow-soft: 0 0 48px -20px rgb(46 230 196 / 0.45), 0 24px 60px -28px rgb(0 0 0 / 0.8);
+    --shadow-card: 0 8px 22px -10px rgb(0 0 0 / 0.62), 0 0 14px -8px rgb(46 230 196 / 0.16);
+    --shadow-card-hover: 0 12px 28px -10px rgb(0 0 0 / 0.72), 0 0 20px -8px rgb(46 230 196 / 0.26);
+    --shadow-soft: 0 18px 40px -12px rgb(0 0 0 / 0.78), 0 0 28px -10px rgb(46 230 196 / 0.22);
     --slate-50: #101614;
     --slate-100: #16302a;
     --slate-200: #2ee6c4;
@@ -196,4 +198,27 @@
 .text-emerald-600,
 .text-emerald-700 {
   color: #7ddec0;
+}
+
+/*
+  Outlined boxes share one raised shadow. Inputs, chips, and buttons stay flat.
+  Cards lift a little on hover; modals use the stronger --shadow-soft token.
+*/
+:where(
+  [data-slot="card"],
+  .rounded-2xl.border,
+  .rounded-3xl.border,
+  .rounded-xl.border.bg-card,
+  .rounded-xl.border.bg-muted\/30,
+  .rounded-xl.border.bg-background
+) {
+  box-shadow: var(--shadow-card);
+}
+
+:where([data-slot="card"], a .rounded-2xl.border, .group.rounded-2xl.border):hover {
+  box-shadow: var(--shadow-card-hover);
+}
+
+:where([data-slot="dialog-content"], [data-slot="popover-content"], [data-slot="select-content"]) {
+  box-shadow: var(--shadow-soft);
 }
